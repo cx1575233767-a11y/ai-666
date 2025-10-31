@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { TrendingUp, TrendingDown } from "lucide-react";
+import { buildApiUrl } from "@/lib/config";
 import type { MarketTop } from "@shared/schema";
 
 const MOCK_DATA: MarketTop[] = [
@@ -13,15 +14,13 @@ export function Ticker() {
     queryKey: ["/api/markets/top"],
     queryFn: async () => {
       try {
-        const apiUrl = import.meta.env.VITE_API_URL;
-        if (!apiUrl) return MOCK_DATA;
-        
-        const response = await fetch(`${apiUrl}/api/markets/top?exchange=okx&timeframe=1h&limit=3`);
+        const response = await fetch(buildApiUrl('/api/markets/top?exchange=okx&timeframe=1h&limit=3'));
         if (!response.ok) return MOCK_DATA;
         
         const result = await response.json();
         return Array.isArray(result) && result.length > 0 ? result : MOCK_DATA;
-      } catch {
+      } catch (error) {
+        console.warn('Failed to fetch ticker data:', error);
         return MOCK_DATA;
       }
     },

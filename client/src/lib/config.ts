@@ -1,10 +1,26 @@
+function normalizeUrl(url: string): string {
+  if (!url) return '';
+  return url.endsWith('/') ? url.slice(0, -1) : url;
+}
+
+function getApiBaseUrl(): string {
+  const apiUrl = import.meta.env.VITE_API_URL;
+  if (!apiUrl) {
+    console.error('VITE_API_URL environment variable is not configured. Please set it in your environment variables.');
+    return '';
+  }
+  return normalizeUrl(apiUrl);
+}
+
 function getWebSocketUrl(): string {
   const wsUrl = import.meta.env.VITE_WS_URL;
   if (wsUrl && (wsUrl.startsWith('ws://') || wsUrl.startsWith('wss://'))) {
-    return wsUrl;
+    return normalizeUrl(wsUrl);
   }
 
-  const apiUrl = import.meta.env.VITE_API_URL || '';
+  const apiUrl = getApiBaseUrl();
+  if (!apiUrl) return '';
+  
   if (apiUrl.startsWith('https://')) {
     return apiUrl.replace('https://', 'wss://') + '/ws';
   } else if (apiUrl.startsWith('http://')) {
@@ -14,9 +30,22 @@ function getWebSocketUrl(): string {
   return '';
 }
 
+export function validateConfig(): { valid: boolean; errors: string[] } {
+  const errors: string[] = [];
+  
+  if (!config.api.baseUrl) {
+    errors.push('VITE_API_URL is required but not configured');
+  }
+  
+  return {
+    valid: errors.length === 0,
+    errors
+  };
+}
+
 export const config = {
   api: {
-    baseUrl: import.meta.env.VITE_API_URL || '',
+    baseUrl: getApiBaseUrl(),
     timeout: 30000,
   },
   websocket: {
@@ -32,3 +61,12 @@ export const config = {
 } as const;
 
 export type Config = typeof config;
+
+export function buildApiUrl(endpoint: string): string {
+  if (!config.api.baseUrl) {
+    throw new Error('API URL not configured. Please set VITE_API_URL environment variable.');
+  }
+  
+  const normalizedEndpoint = endpoint.startsWith('/') ? endpoint : `/${endpoint}`;
+  return `${config.api.baseUrl}${normalizedEndpoint}`;
+}

@@ -9,6 +9,7 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "
 import { useToast } from "@/hooks/use-toast";
 import { Loader2 } from "lucide-react";
 import { BrandHero } from "@/components/BrandHero";
+import { buildApiUrl } from "@/lib/config";
 
 export default function Register() {
   const [, setLocation] = useLocation();
@@ -26,13 +27,7 @@ export default function Register() {
   const onSubmit = async (data: RegisterInput) => {
     setIsLoading(true);
     try {
-      const apiUrl = import.meta.env.VITE_API_URL;
-      if (!apiUrl) {
-        throw new Error("API配置错误，请检查环境变量");
-      }
-
-      const baseUrl = apiUrl.endsWith('/') ? apiUrl.slice(0, -1) : apiUrl;
-      const response = await fetch(`${baseUrl}/api/register`, {
+      const response = await fetch(buildApiUrl('/api/register'), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(data),

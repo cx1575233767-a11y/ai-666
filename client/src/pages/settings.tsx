@@ -3,6 +3,7 @@ import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Settings as SettingsIcon, Moon, Sun } from "lucide-react";
 import { useState, useEffect } from "react";
+import { config } from "@/lib/config";
 
 export default function Settings() {
   const [isDark, setIsDark] = useState(false);
@@ -87,7 +88,7 @@ export default function Settings() {
           <div className="flex justify-between text-sm">
             <span className="text-muted-foreground">后端API</span>
             <span className="font-mono text-xs">
-              {import.meta.env.VITE_API_URL || '已连接'}
+              {config.api.baseUrl || '已连接'}
             </span>
           </div>
         </CardContent>

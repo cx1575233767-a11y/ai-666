@@ -10,6 +10,7 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "
 import { useToast } from "@/hooks/use-toast";
 import { Loader2 } from "lucide-react";
 import { BrandHero } from "@/components/BrandHero";
+import { buildApiUrl } from "@/lib/config";
 
 export default function Login() {
   const [, setLocation] = useLocation();
@@ -28,13 +29,7 @@ export default function Login() {
   const onSubmit = async (data: LoginInput) => {
     setIsLoading(true);
     try {
-      const apiUrl = import.meta.env.VITE_API_URL;
-      if (!apiUrl) {
-        throw new Error("API配置错误，请检查环境变量");
-      }
-
-      const baseUrl = apiUrl.endsWith('/') ? apiUrl.slice(0, -1) : apiUrl;
-      const response = await fetch(`${baseUrl}/api/login`, {
+      const response = await fetch(buildApiUrl('/api/login'), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(data),

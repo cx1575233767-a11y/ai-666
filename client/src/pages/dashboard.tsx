@@ -6,6 +6,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Badge } from "@/components/ui/badge";
 import { TrendingUp, TrendingDown, Activity, Wifi, WifiOff } from "lucide-react";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { config, buildApiUrl } from "@/lib/config";
 import type { MarketTop, WSPriceUpdate } from "@shared/schema";
 
 export default function Dashboard() {
@@ -13,19 +14,18 @@ export default function Dashboard() {
   const [flashingSymbols, setFlashingSymbols] = useState<Set<string>>(new Set());
   const prevPricesRef = useRef<Map<string, number>>(new Map());
 
-  const { data: markets, isLoading } = useQuery<MarketTop[]>({
+  const { data: markets = [], isLoading, error } = useQuery<MarketTop[]>({
     queryKey: ["/api/markets/top"],
     queryFn: async () => {
-      const apiUrl = import.meta.env.VITE_API_URL || '';
-      const response = await fetch(`${apiUrl}/api/markets/top?exchange=okx&timeframe=1h&limit=10`);
+      const response = await fetch(buildApiUrl('/api/markets/top?exchange=okx&timeframe=1h&limit=10'));
       if (!response.ok) throw new Error("Failed to fetch market data");
-      return response.json();
+      const data = await response.json();
+      return Array.isArray(data) ? data : [];
     },
     refetchInterval: 30000,
   });
 
-  const wsUrl = import.meta.env.VITE_WS_URL;
-  const { isConnected, send } = useWebSocket(wsUrl, {
+  const { isConnected, send } = useWebSocket(config.websocket.url || null, {
     onMessage: (data: WSPriceUpdate) => {
       if (data.type === 'price' && data.symbol) {
         const prevPrice = prevPricesRef.current.get(data.symbol);
@@ -82,6 +82,26 @@ export default function Dashboard() {
     );
   }
 
+  if (error) {
+    return (
+      <div className="space-y-6">
+        <div>
+          <h1 className="text-2xl font-semibold mb-2">市场概览</h1>
+          <p className="text-sm text-muted-foreground">实时加密货币市场数据</p>
+        </div>
+        <Card>
+          <CardContent className="pt-6">
+            <div className="text-center">
+              <p className="text-muted-foreground">
+                {error instanceof Error ? error.message : "加载市场数据失败"}
+              </p>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
@@ -118,7 +138,7 @@ export default function Dashboard() {
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
-        {markets?.map((market) => {
+        {markets.map((market) => {
           const realtimeData = realtimePrices.get(market.symbol);
           const displayPrice = realtimeData?.price ?? market.price;
           const displayChange = realtimeData?.change24h ?? market.change24h;

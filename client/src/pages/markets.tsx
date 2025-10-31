@@ -4,6 +4,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Search } from "lucide-react";
+import { buildApiUrl } from "@/lib/config";
 import type { Symbol } from "@shared/schema";
 
 export default function Markets() {
@@ -12,8 +13,7 @@ export default function Markets() {
   const { data: symbols, isLoading } = useQuery<Symbol[]>({
     queryKey: ["/api/symbols"],
     queryFn: async () => {
-      const apiUrl = import.meta.env.VITE_API_URL || '';
-      const response = await fetch(`${apiUrl}/api/symbols?exchange=okx`);
+      const response = await fetch(buildApiUrl('/api/symbols?exchange=okx'));
       if (!response.ok) throw new Error("Failed to fetch symbols");
       return response.json();
     },

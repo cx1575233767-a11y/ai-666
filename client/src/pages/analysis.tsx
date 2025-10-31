@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { buildApiUrl } from "@/lib/config";
 import { analysisRequestSchema, type AnalysisRequest, type AIAnalysis } from "@shared/schema";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -31,8 +32,7 @@ export default function Analysis() {
       const token = localStorage.getItem("auth_token");
       if (!token) throw new Error("请先登录");
 
-      const apiUrl = import.meta.env.VITE_API_URL || '';
-      const response = await fetch(`${apiUrl}/api/analysis`, {
+      const response = await fetch(buildApiUrl('/api/analysis'), {
         method: "POST",
         headers: {
           "Content-Type": "application/json",

@@ -4,6 +4,7 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { insertExchangeKeySchema, type InsertExchangeKey, type ExchangeKey } from "@shared/schema";
 import { queryClient } from "@/lib/queryClient";
+import { buildApiUrl } from "@/lib/config";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
@@ -26,8 +27,7 @@ export default function Keys() {
       const token = localStorage.getItem("auth_token");
       if (!token) throw new Error("请先登录");
 
-      const apiUrl = import.meta.env.VITE_API_URL || '';
-      const response = await fetch(`${apiUrl}/api/exchange-keys`, {
+      const response = await fetch(buildApiUrl('/api/exchange-keys'), {
         headers: { "Authorization": `Bearer ${token}` },
       });
       if (!response.ok) throw new Error("Failed to fetch keys");
@@ -50,8 +50,7 @@ export default function Keys() {
       const token = localStorage.getItem("auth_token");
       if (!token) throw new Error("请先登录");
 
-      const apiUrl = import.meta.env.VITE_API_URL || '';
-      const response = await fetch(`${apiUrl}/api/exchange-keys`, {
+      const response = await fetch(buildApiUrl('/api/exchange-keys'), {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -90,8 +89,7 @@ export default function Keys() {
       const token = localStorage.getItem("auth_token");
       if (!token) throw new Error("请先登录");
 
-      const apiUrl = import.meta.env.VITE_API_URL || '';
-      const response = await fetch(`${apiUrl}/api/exchange-keys/${id}`, {
+      const response = await fetch(buildApiUrl(`/api/exchange-keys/${id}`), {
         method: "DELETE",
         headers: { "Authorization": `Bearer ${token}` },
       });

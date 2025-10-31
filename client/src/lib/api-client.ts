@@ -1,4 +1,4 @@
-const API_BASE_URL = import.meta.env.VITE_API_URL || '';
+import { buildApiUrl } from './config';
 
 export interface ApiRequestOptions {
   method?: 'GET' | 'POST' | 'PUT' | 'DELETE' | 'PATCH';
@@ -8,10 +8,8 @@ export interface ApiRequestOptions {
 }
 
 export class ApiClient {
-  private baseUrl: string;
-
-  constructor(baseUrl: string = API_BASE_URL) {
-    this.baseUrl = baseUrl;
+  private buildUrl(endpoint: string): string {
+    return buildApiUrl(endpoint);
   }
 
   private getAuthHeaders(): Record<string, string> {
@@ -35,7 +33,7 @@ export class ApiClient {
       requiresAuth = false,
     } = options;
 
-    const url = `${this.baseUrl}${endpoint}`;
+    const url = this.buildUrl(endpoint);
 
     const requestHeaders: Record<string, string> = {
       'Content-Type': 'application/json',
