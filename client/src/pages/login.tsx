@@ -29,17 +29,23 @@ export default function Login() {
   const onSubmit = async (data: LoginInput) => {
     setIsLoading(true);
     try {
-      const response = await fetch(buildApiUrl('/api/login'), {
+      const url = buildApiUrl('/api/login');
+      console.log('Logging in to:', url);
+      
+      const response = await fetch(url, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(data),
       });
+
+      console.log('Login response status:', response.status);
 
       if (!response.ok) {
         let errorMessage = "登录失败";
         try {
           const result = await response.json();
           errorMessage = result.message || errorMessage;
+          console.error('Login failed:', result);
         } catch {
           errorMessage = `服务器错误 (${response.status})`;
         }
@@ -47,6 +53,7 @@ export default function Login() {
       }
 
       const result = await response.json();
+      console.log('Login successful');
 
       localStorage.setItem("auth_token", result.token);
       if (result.user) {
@@ -60,9 +67,29 @@ export default function Login() {
 
       setLocation("/");
     } catch (error) {
+      console.error('Login error:', error);
+      
+      let errorTitle = "登录失败";
+      let errorDescription = "请检查用户名和密码";
+      
+      if (error instanceof Error) {
+        if (error.message.includes('API URL not configured')) {
+          errorTitle = "配置错误";
+          errorDescription = "后端API地址未配置，请联系管理员";
+        } else if (error.message.includes('Invalid credentials') || error.message.includes('用户名或密码错误')) {
+          errorTitle = "认证失败";
+          errorDescription = "用户名或密码错误，请重试";
+        } else if (error.message.includes('Failed to fetch')) {
+          errorTitle = "网络错误";
+          errorDescription = "无法连接到服务器，请检查网络连接";
+        } else {
+          errorDescription = error.message;
+        }
+      }
+      
       toast({
-        title: "登录失败",
-        description: error instanceof Error ? error.message : "请检查用户名和密码",
+        title: errorTitle,
+        description: errorDescription,
         variant: "destructive",
       });
     } finally {
