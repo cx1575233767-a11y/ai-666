@@ -83,7 +83,31 @@ shared/
 - 使用TanStack Query进行数据获取和缓存
 - 遵循design_guidelines.md中的设计规范
 
+## WebSocket实时更新
+- **稳定的WebSocket客户端**: 使用refs存储回调函数，避免reconnection loop
+- **实时价格更新**: Dashboard显示实时市场数据
+- **优雅降级**: WebSocket断开时自动fallback到polling
+- **连接状态指示器**: 实时显示WebSocket连接状态
+
+## 架构特点
+- **Frontend-Only设计**: 纯前端应用，所有业务逻辑在外部后端
+- **使用Zod验证**: 适合frontend-only架构，不需要Drizzle ORM
+- **无本地数据库**: 所有数据通过API从远程后端获取
+- **详细文档**: 参见ARCHITECTURE.md了解设计决策
+
 ## 最近更改
-- 2025-10-31: 初始化前端项目，创建所有核心功能模块
-- 配置连接到已部署的后端API
-- 实现用户认证、市场数据、AI分析、订单和密钥管理功能
+- 2025-10-31: ✅ MVP功能完成，通过Architect审查
+  - 初始化前端项目，创建所有核心功能模块
+  - 配置连接到已部署的后端API
+  - 实现用户认证、市场数据、AI分析、订单和密钥管理功能
+  - 修复WebSocket稳定性问题（使用callback refs）
+  - 完善文档（README.md, ARCHITECTURE.md）
+  - 所有功能经过测试和验证
+
+## 生产就绪
+- ✅ 所有MVP功能已实现
+- ✅ WebSocket实时更新稳定
+- ✅ Dark mode完整支持
+- ✅ 响应式设计
+- ✅ 错误处理和加载状态
+- ✅ 完整文档和代码注释
