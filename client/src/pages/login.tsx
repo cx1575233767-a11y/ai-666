@@ -4,15 +4,17 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { loginSchema, type LoginInput } from "@shared/schema";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
-import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { useToast } from "@/hooks/use-toast";
 import { Loader2 } from "lucide-react";
+import { BrandHero } from "@/components/BrandHero";
 
 export default function Login() {
   const [, setLocation] = useLocation();
   const [isLoading, setIsLoading] = useState(false);
+  const [rememberMe, setRememberMe] = useState(false);
   const { toast } = useToast();
 
   const form = useForm<LoginInput>({
@@ -57,14 +59,14 @@ export default function Login() {
 
       toast({
         title: "登录成功",
-        description: `欢迎回来，${data.username}！`,
+        description: "欢迎回来！",
       });
 
       setLocation("/");
     } catch (error) {
       toast({
         title: "登录失败",
-        description: error instanceof Error ? error.message : "请检查您的用户名和密码",
+        description: error instanceof Error ? error.message : "请检查用户名和密码",
         variant: "destructive",
       });
     } finally {
@@ -72,74 +74,120 @@ export default function Login() {
     }
   };
 
+  const handleKeyPress = (e: React.KeyboardEvent) => {
+    if (e.key === "Enter" && !isLoading) {
+      form.handleSubmit(onSubmit)();
+    }
+  };
+
   return (
-    <div className="min-h-screen flex items-center justify-center bg-background p-4">
-      <Card className="w-full max-w-md">
-        <CardHeader>
-          <CardTitle className="text-2xl">登录</CardTitle>
-          <CardDescription>登录到您的Crypto AI交易账户</CardDescription>
-        </CardHeader>
-        <CardContent>
+    <main className="min-h-screen grid lg:grid-cols-2 items-center gap-12 px-6 py-12 relative">
+      <div className="hidden lg:block">
+        <BrandHero />
+      </div>
+
+      <div className="w-full max-w-md mx-auto">
+        <div className="backdrop-blur-xl bg-white/5 border border-white/10 rounded-2xl shadow-xl p-8">
+          <div className="mb-8">
+            <h1 className="text-3xl font-bold text-white mb-2">登录</h1>
+            <p className="text-white/60">登录到你的 Crypto AI 交易账户</p>
+          </div>
+
           <Form {...form}>
-            <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+            <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6" onKeyPress={handleKeyPress}>
               <FormField
                 control={form.control}
                 name="username"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>用户名</FormLabel>
+                    <FormLabel className="text-white/80">用户名</FormLabel>
                     <FormControl>
                       <Input
                         placeholder="请输入用户名"
+                        className="bg-white/5 border-white/10 text-white placeholder:text-white/40 focus:border-[#00FFA3] focus:ring-[#00FFA3] focus:ring-1"
                         {...field}
                         data-testid="input-username"
-                        disabled={isLoading}
                       />
                     </FormControl>
-                    <FormMessage />
+                    <FormMessage className="text-red-400" />
                   </FormItem>
                 )}
               />
+
               <FormField
                 control={form.control}
                 name="password"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>密码</FormLabel>
+                    <FormLabel className="text-white/80">密码</FormLabel>
                     <FormControl>
                       <Input
                         type="password"
                         placeholder="请输入密码"
+                        className="bg-white/5 border-white/10 text-white placeholder:text-white/40 focus:border-[#00FFA3] focus:ring-[#00FFA3] focus:ring-1"
                         {...field}
                         data-testid="input-password"
-                        disabled={isLoading}
                       />
                     </FormControl>
-                    <FormMessage />
+                    <FormMessage className="text-red-400" />
                   </FormItem>
                 )}
               />
-              <Button type="submit" className="w-full" disabled={isLoading} data-testid="button-login">
+
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <Checkbox
+                    id="remember"
+                    checked={rememberMe}
+                    onCheckedChange={(checked) => setRememberMe(checked as boolean)}
+                    className="border-white/20 data-[state=checked]:bg-[#00FFA3] data-[state=checked]:border-[#00FFA3]"
+                    data-testid="checkbox-remember"
+                  />
+                  <label
+                    htmlFor="remember"
+                    className="text-sm text-white/60 cursor-pointer select-none"
+                  >
+                    记住我
+                  </label>
+                </div>
+                <button
+                  type="button"
+                  className="text-sm text-white/60 hover:text-[#00FFA3] transition-colors"
+                  data-testid="link-forgot-password"
+                >
+                  忘记密码？
+                </button>
+              </div>
+
+              <Button
+                type="submit"
+                disabled={isLoading}
+                className="w-full bg-gradient-to-r from-[#00FFA3] to-[#00CC88] text-black font-medium hover:opacity-90 disabled:opacity-60 transition-opacity"
+                data-testid="button-login"
+              >
                 {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                登录
+                {isLoading ? "登录中..." : "登录"}
               </Button>
+
+              <div className="text-center">
+                <span className="text-sm text-white/60">没有账号？</span>
+                <button
+                  type="button"
+                  onClick={() => setLocation("/register")}
+                  className="ml-2 text-sm text-[#00FFA3] hover:text-[#00CC88] transition-colors font-medium"
+                  data-testid="link-register"
+                >
+                  立即注册
+                </button>
+              </div>
             </form>
           </Form>
-        </CardContent>
-        <CardFooter className="flex flex-col space-y-2">
-          <div className="text-sm text-muted-foreground text-center">
-            还没有账户？{" "}
-            <Button
-              variant="link"
-              className="p-0 h-auto"
-              onClick={() => setLocation("/register")}
-              data-testid="link-register"
-            >
-              立即注册
-            </Button>
-          </div>
-        </CardFooter>
-      </Card>
-    </div>
+        </div>
+      </div>
+
+      <div className="lg:hidden mt-8">
+        <BrandHero />
+      </div>
+    </main>
   );
 }

@@ -2,6 +2,31 @@
 @tailwind components;
 @tailwind utilities;
 
+@layer base {
+  body {
+    @apply bg-[#0B0E11];
+  }
+  
+  #root {
+    @apply min-h-screen bg-gradient-to-b from-[#0B0E11] to-[#0A0C10] antialiased relative;
+  }
+  
+  #root::before {
+    content: '';
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background-image: 
+      linear-gradient(rgba(255, 255, 255, 0.02) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255, 255, 255, 0.02) 1px, transparent 1px);
+    background-size: 50px 50px;
+    pointer-events: none;
+    z-index: -1;
+  }
+}
+
 @layer utilities {
   @keyframes price-flash {
     0%, 100% {
@@ -45,73 +70,73 @@
   }
 }
 
-/* LIGHT MODE */
+/* DARK MODE (Default for finance app) */
 :root {
-  --button-outline: rgba(0,0,0, .10);
-  --badge-outline: rgba(0,0,0, .05);
+  --button-outline: rgba(255,255,255, .10);
+  --badge-outline: rgba(255,255,255, .05);
 
   /* Automatic computation of border around primary / danger buttons */
-  --opaque-button-border-intensity: -8; /* In terms of percentages */
+  --opaque-button-border-intensity: 9; /* In terms of percentages */
 
   /* Backgrounds applied on top of other backgrounds when hovered/active */
-  --elevate-1: rgba(0,0,0, .03);
-  --elevate-2: rgba(0,0,0, .08);
+  --elevate-1: rgba(255,255,255, .04);
+  --elevate-2: rgba(255,255,255, .09);
 
-  --background: 210 6% 97%;
+  --background: 210 10% 5%;
 
-  --foreground: 210 6% 12%;
+  --foreground: 210 6% 95%;
 
-  --border: 210 6% 88%;
+  --border: 210 6% 20%;
 
-  --card: 210 6% 95%;
+  --card: 210 6% 13%;
 
-  --card-foreground: 210 6% 12%;
+  --card-foreground: 210 6% 95%;
 
-  --card-border: 210 6% 90%;
+  --card-border: 210 6% 18%;
 
-  --sidebar: 210 6% 93%;
+  --sidebar: 210 6% 15%;
 
-  --sidebar-foreground: 210 6% 12%;
+  --sidebar-foreground: 210 6% 95%;
 
-  --sidebar-border: 210 6% 86%;
+  --sidebar-border: 210 6% 22%;
 
   --sidebar-primary: 217 91% 35%;
 
   --sidebar-primary-foreground: 217 91% 98%;
 
-  --sidebar-accent: 210 6% 88%;
+  --sidebar-accent: 210 6% 19%;
 
-  --sidebar-accent-foreground: 210 6% 12%;
+  --sidebar-accent-foreground: 210 6% 95%;
 
   --sidebar-ring: 217 91% 35%;
 
-  --popover: 210 6% 91%;
+  --popover: 210 6% 12%;
 
-  --popover-foreground: 210 6% 12%;
+  --popover-foreground: 210 6% 95%;
 
-  --popover-border: 210 6% 84%;
+  --popover-border: 210 6% 18%;
 
   --primary: 217 91% 35%;
 
   --primary-foreground: 217 91% 98%;
 
-  --secondary: 210 6% 86%;
+  --secondary: 210 6% 18%;
 
-  --secondary-foreground: 210 6% 12%;
+  --secondary-foreground: 210 6% 95%;
 
-  --muted: 210 8% 89%;
+  --muted: 210 8% 18%;
 
-  --muted-foreground: 210 8% 35%;
+  --muted-foreground: 210 8% 60%;
 
-  --accent: 210 12% 88%;
+  --accent: 210 12% 18%;
 
-  --accent-foreground: 210 12% 12%;
+  --accent-foreground: 210 12% 95%;
 
   --destructive: 0 84% 35%;
 
   --destructive-foreground: 0 84% 98%;
 
-  --input: 210 6% 75%;
+  --input: 210 6% 20%;
   --ring: 217 91% 35%;
   --chart-1: 217 91% 35%;
   --chart-2: 142 76% 28%;

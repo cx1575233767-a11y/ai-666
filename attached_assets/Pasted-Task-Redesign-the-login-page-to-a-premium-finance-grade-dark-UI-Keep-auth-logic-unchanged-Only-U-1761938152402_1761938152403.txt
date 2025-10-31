@@ -1,0 +1,71 @@
+Task: Redesign the /login page to a premium finance-grade dark UI. Keep auth logic unchanged. Only UI/UX and layout.
+
+Requirements
+1) Global
+- Use the app-wide dark gradient background (no white pages). If not present, add to globals.css:
+  body { @apply min-h-screen bg-gradient-to-b from-[#0B0E11] to-[#0A0C10] antialiased; }
+  /* faint grid + subtle noise via ::before is OK */
+- Do not render any full-viewport SVG/image in JSX as background.
+
+2) Layout (desktop: split; mobile: stacked)
+- Desktop => 2 columns (lg:grid-cols-2). Left = Brand/Hero. Right = Auth Card.
+- Mobile => stacked, Auth Card first, Brand/Hero below (condensed).
+
+3) Right: Auth Card (glassmorphism)
+- Card: `backdrop-blur-xl bg-white/5 border border-white/10 rounded-2xl shadow-xl p-8 w-full max-w-md mx-auto`
+- Content:
+  - Title: “登录”
+  - Subtitle: “登录到你的 Crypto AI 交易账户”
+  - Inputs: 用户名 / 密码（中文标签，错误提示中文 toast）
+  - Extras: 记住我（Checkbox），忘记密码？（次要链接），没有账号？注册
+  - Primary button（带加载态）：
+    `bg-gradient-to-r from-[#00FFA3] to-[#00CC88] text-black font-medium hover:opacity-90 disabled:opacity-60`
+  - Keyboard UX: Enter 提交
+
+4) Left: Brand/Hero（提高“信息密度”，增强品牌感）
+- Container: `max-w-xl mx-auto px-6`
+- 内容块（全部中文文案，默认 zh-CN）：
+  - 大标题：多币种 AI 量化交易平台
+  - 副标题：接入 OKX / Gate，K 线、AI 策略、风控一站式
+  - 三个卖点（带图标，lucide-react）：
+    • AI 策略：实时 BUY/SELL/HOLD 与中文理由
+    • 智能风控：止盈 / 止损 / 移动止损
+    • 多交易所：OKX / Gate API 接入
+    样式：小卡片 `bg-white/4 border border-white/10 rounded-xl p-4 flex gap-3 items-start`
+  - 迷你行情条（Ticker）横向滚动：BTC/USDT、ETH/USDT、BNB/USDT（价格、±24h）
+    * 数据源：GET `${process.env.NEXT_PUBLIC_API_BASE_URL}/api/markets/top`
+    * 兼容 change/change24h 字段，异常/空数组时用本地 mock，绝不报错或白屏
+  - “受支持交易所”灰度 Logo 行：OKX / Gate（小尺寸、轻微发光）
+  - 风险提示一行：加密货币交易存在高风险，请谨慎投资。
+
+5) i18n
+- 文案默认中文（zh-CN）。保留语言切换器（右上角）但此页仍以中文呈现。
+
+6) 响应式 & 细节
+- Hover/Focus 有微动画：按钮、输入框 focus ring 采用青色（#00FFA3）
+- 表单验证：空值/错误时中文提示，不要 throw
+- 视觉统一：间距基准 8/12/16px；圆角采用 `rounded-2xl`
+
+7) Code skeleton（请创建/调整为类似结构）
+- app/login/page.tsx 需为 client 组件：
+  "use client";
+  export default function LoginPage() {
+    return (
+      <main className="min-h-screen grid lg:grid-cols-2 items-center gap-12 px-6 py-12">
+        {/* Left: Brand/Hero */}
+        {/* Right: Auth Card */}
+      </main>
+    );
+  }
+- 将 “Brand/Hero”、“FeatureItem”、“Ticker” 拆为 components：
+  components/BrandHero.tsx
+  components/FeatureItem.tsx
+  components/Ticker.tsx
+- Ticker 实现：React Query 拉取 /api/markets/top；容错：const list = Array.isArray(data) ? data : [];
+
+8) Acceptance (must pass)
+- /login 不再是白底；是深色渐变+网格的全屏背景。
+- 桌面端左右分栏：左侧品牌卖点+行情条+Logo；右侧玻璃卡片登录。
+- 移动端竖排堆叠；交互顺滑，无报错 toast。
+- 输入校验、加载态、忘记密码/去注册链接齐全。
+- 任意接口失败时，Ticker 使用 mock 且页面不空白。
