@@ -1,0 +1,169 @@
+ 后端API完整信息
+🌐 后端部署地址
+本地开发环境（当前）
+http://localhost:5000
+
+生产环境（Replit部署）
+https://642479cd-5595-471e-afc7-b1bb7f3317f6-00-1sh03m1merkx.janeway.replit.dev
+
+WebSocket地址:
+
+ws://642479cd-5595-471e-afc7-b1bb7f3317f6-00-1sh03m1merkx.janeway.replit.dev/ws
+
+📋 API接口列表
+🔓 公开接口（无需认证）
+1. 市场数据
+# 获取K线数据
+GET /api/ohlcv
+参数: exchange, symbol, timeframe, limit
+示例: /api/ohlcv?exchange=okx&symbol=BTC/USDT&timeframe=1h&limit=10
+# 获取支持的交易对列表
+GET /api/symbols
+参数: exchange
+示例: /api/symbols?exchange=okx
+# 获取TOP市场数据（10个主流币）
+GET /api/markets/top
+参数: exchange, timeframe, limit
+示例: /api/markets/top?exchange=okx&timeframe=1h&limit=5
+
+🔐 需要认证的接口（需要JWT Token）
+2. 用户认证
+# 用户注册（返回JWT token）
+POST /api/register
+Body: {"username": "用户名", "password": "密码"}
+# 用户登录（返回JWT token）
+POST /api/login
+Body: {"username": "用户名", "password": "密码"}
+# 获取当前用户信息
+GET /api/user
+Header: Authorization: Bearer <token>
+# 登出
+POST /api/logout
+Header: Authorization: Bearer <token>
+
+3. AI智能分析
+# 单币AI分析
+POST /api/analysis
+Header: Authorization: Bearer <token>
+Body: {"exchange": "okx", "symbol": "BTC/USDT", "timeframe": "1h"}
+# 批量AI分析（10个币种）
+POST /api/predict/multi
+Header: Authorization: Bearer <token>
+Body: {"exchange": "okx", "symbols": ["BTC/USDT", ...], "timeframe": "1h"}
+
+4. 交易所密钥管理
+# 查看密钥列表
+GET /api/exchange-keys
+Header: Authorization: Bearer <token>
+# 添加交易所API密钥
+POST /api/exchange-keys
+Header: Authorization: Bearer <token>
+Body: {
+  "exchange": "OKX",
+  "apiKey": "你的API密钥",
+  "apiSecret": "你的Secret",
+  "passphrase": "密码短语（可选）"
+}
+# 删除密钥
+DELETE /api/exchange-keys/:id
+Header: Authorization: Bearer <token>
+
+5. 订单管理
+# 查询订单（支持过滤）
+GET /api/orders
+Header: Authorization: Bearer <token>
+参数: status, symbol, exchange
+示例: /api/orders?status=open&symbol=BTC/USDT
+# 获取订单统计
+GET /api/orders/stats
+Header: Authorization: Bearer <token>
+# 下单
+POST /api/orders
+Header: Authorization: Bearer <token>
+Body: {
+  "exchange": "OKX",
+  "symbol": "BTC/USDT",
+  "side": "buy",
+  "amount": 0.01,
+  "takeProfit": 120000,
+  "stopLoss": 100000,
+  "exchangeKeyId": "密钥ID"
+}
+
+🔐 认证机制
+是否需要认证？
+部分接口需要，部分不需要
+
+功能模块	是否需要认证	认证方式
+📊 市场数据（K线、交易对列表）	❌ 不需要	-
+👤 用户注册/登录	❌ 不需要	-
+🤖 AI分析	✅ 需要	JWT Token
+🔑 密钥管理	✅ 需要	JWT Token
+📋 订单管理	✅ 需要	JWT Token
+如何获取Token？
+1. 注册用户
+
+curl -X POST https://你的域名/api/register \
+  -H "Content-Type: application/json" \
+  -d '{"username":"trader1","password":"Pass123456"}'
+
+响应示例:
+
+{
+  "message": "User registered successfully",
+  "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
+  "user": {
+    "id": "...",
+    "username": "trader1"
+  }
+}
+
+2. 使用Token访问受保护接口
+
+curl -X GET https://你的域名/api/user \
+  -H "Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+
+Token有效期: 7天
+
+🎯 快速测试命令
+测试公开接口（无需认证）
+# 1. 测试K线数据
+curl "https://642479cd-5595-471e-afc7-b1bb7f3317f6-00-1sh03m1merkx.janeway.replit.dev/api/ohlcv?exchange=okx&symbol=BTC/USDT&timeframe=1h&limit=5"
+# 2. 测试交易对列表
+curl "https://642479cd-5595-471e-afc7-b1bb7f3317f6-00-1sh03m1merkx.janeway.replit.dev/api/symbols?exchange=okx"
+
+测试认证接口
+# 1. 注册用户（获取token）
+curl -X POST "https://642479cd-5595-471e-afc7-b1bb7f3317f6-00-1sh03m1merkx.janeway.replit.dev/api/register" \
+  -H "Content-Type: application/json" \
+  -d '{"username":"testuser","password":"testpass123"}'
+# 2. 使用token获取AI分析
+curl -X POST "https://642479cd-5595-471e-afc7-b1bb7f3317f6-00-1sh03m1merkx.janeway.replit.dev/api/analysis" \
+  -H "Authorization: Bearer YOUR_TOKEN_HERE" \
+  -H "Content-Type: application/json" \
+  -d '{"exchange":"okx","symbol":"BTC/USDT","timeframe":"1h"}'
+
+📚 完整API文档
+详细的API文档请查看项目中的 API.md 文件，包含：
+
+所有端点的详细说明
+请求/响应示例
+错误代码说明
+WebSocket使用方法
+⚡ WebSocket实时推送
+连接地址: wss://642479cd-5595-471e-afc7-b1bb7f3317f6-00-1sh03m1merkx.janeway.replit.dev/ws
+
+使用示例（JavaScript）:
+
+const ws = new WebSocket('wss://你的域名/ws');
+// 订阅BTC价格
+ws.send(JSON.stringify({
+  type: 'subscribe',
+  exchange: 'OKX',
+  symbol: 'BTC/USDT'
+}));
+// 接收价格更新（每2秒推送）
+ws.onmessage = (event) => {
+  const data = JSON.parse(event.data);
+  console.log('价格:', data);
+};
