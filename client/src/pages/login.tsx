@@ -26,17 +26,29 @@ export default function Login() {
   const onSubmit = async (data: LoginInput) => {
     setIsLoading(true);
     try {
-      const response = await fetch(`${import.meta.env.VITE_API_URL || ''}/api/login`, {
+      const apiUrl = import.meta.env.VITE_API_URL;
+      if (!apiUrl) {
+        throw new Error("API配置错误，请检查环境变量");
+      }
+
+      const response = await fetch(`${apiUrl}/api/login`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(data),
       });
 
-      const result = await response.json();
-
       if (!response.ok) {
-        throw new Error(result.message || "登录失败");
+        let errorMessage = "登录失败";
+        try {
+          const result = await response.json();
+          errorMessage = result.message || errorMessage;
+        } catch {
+          errorMessage = `服务器错误 (${response.status})`;
+        }
+        throw new Error(errorMessage);
       }
+
+      const result = await response.json();
 
       localStorage.setItem("auth_token", result.token);
       if (result.user) {

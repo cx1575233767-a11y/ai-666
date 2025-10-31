@@ -11,7 +11,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import { useToast } from "@/hooks/use-toast";
-import { Brain, TrendingUp, TrendingDown, Minus, Loader2 } from "lucide-react";
+import { Brain, TrendingUp, TrendingDown, Minus, Loader2, Sparkles } from "lucide-react";
 
 export default function Analysis() {
   const [analysisResult, setAnalysisResult] = useState<AIAnalysis | null>(null);
@@ -79,29 +79,46 @@ export default function Analysis() {
     }
   };
 
-  const getSignalVariant = (signal: string): "default" | "destructive" | "secondary" => {
+  const getSignalColor = (signal: string) => {
     switch (signal) {
       case "buy":
-        return "default";
+        return "bg-gradient-to-r from-green-500 to-emerald-500 text-white border-0";
       case "sell":
-        return "destructive";
+        return "bg-gradient-to-r from-red-500 to-rose-500 text-white border-0";
       default:
-        return "secondary";
+        return "bg-gradient-to-r from-gray-500 to-slate-500 text-white border-0";
     }
+  };
+
+  const getProgressColor = (confidence: number) => {
+    if (confidence >= 80) return "bg-gradient-to-r from-green-500 to-emerald-500";
+    if (confidence >= 60) return "bg-gradient-to-r from-blue-500 to-cyan-500";
+    if (confidence >= 40) return "bg-gradient-to-r from-yellow-500 to-orange-500";
+    return "bg-gradient-to-r from-red-500 to-rose-500";
   };
 
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-semibold mb-2">AI智能分析</h1>
-        <p className="text-sm text-muted-foreground">基于机器学习的市场趋势分析</p>
+        <h1 className="text-2xl font-semibold mb-2 flex items-center gap-3">
+          <div className="p-2 rounded-lg bg-gradient-to-br from-purple-500 to-pink-500">
+            <Brain className="h-6 w-6 text-white" />
+          </div>
+          <span className="bg-gradient-to-r from-foreground to-muted-foreground bg-clip-text text-transparent">
+            AI智能分析
+          </span>
+        </h1>
+        <p className="text-sm text-muted-foreground flex items-center gap-2">
+          <Sparkles className="h-3.5 w-3.5" />
+          基于机器学习的市场趋势分析
+        </p>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <Card>
+        <Card className="border-primary/20">
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
-              <Brain className="h-5 w-5" />
+              <Brain className="h-5 w-5 text-primary" />
               分析参数
             </CardTitle>
             <CardDescription>选择要分析的交易对和时间周期</CardDescription>
@@ -171,12 +188,12 @@ export default function Analysis() {
 
                 <Button
                   type="submit"
-                  className="w-full"
+                  className="w-full bg-gradient-to-r from-primary to-blue-600 hover:from-primary/90 hover:to-blue-600/90"
                   disabled={analysisMutation.isPending}
                   data-testid="button-analyze"
                 >
                   {analysisMutation.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                  开始分析
+                  {analysisMutation.isPending ? "分析中..." : "开始分析"}
                 </Button>
               </form>
             </Form>
@@ -184,18 +201,22 @@ export default function Analysis() {
         </Card>
 
         {analysisResult && (
-          <Card>
+          <Card className="border-primary/20 backdrop-blur-sm">
             <CardHeader>
-              <CardTitle>分析结果</CardTitle>
-              <CardDescription>{analysisResult.symbol}</CardDescription>
+              <CardTitle className="flex items-center gap-2">
+                <Sparkles className="h-5 w-5 text-primary" />
+                分析结果
+              </CardTitle>
+              <CardDescription className="font-mono font-semibold text-base">
+                {analysisResult.symbol}
+              </CardDescription>
             </CardHeader>
-            <CardContent className="space-y-4">
-              <div>
-                <div className="flex items-center justify-between mb-2">
+            <CardContent className="space-y-6">
+              <div className="p-4 rounded-lg bg-gradient-to-br from-primary/5 to-purple/5 border border-primary/10">
+                <div className="flex items-center justify-between mb-3">
                   <span className="text-sm font-medium">交易信号</span>
                   <Badge
-                    variant={getSignalVariant(analysisResult.signal)}
-                    className="flex items-center gap-1"
+                    className={`flex items-center gap-1.5 px-4 py-1.5 text-base font-bold shadow-lg ${getSignalColor(analysisResult.signal)}`}
                     data-testid="badge-signal"
                   >
                     {getSignalIcon(analysisResult.signal)}
@@ -205,36 +226,41 @@ export default function Analysis() {
               </div>
 
               <div>
-                <div className="flex items-center justify-between mb-2">
-                  <span className="text-sm font-medium">置信度</span>
-                  <span className="text-sm font-mono font-semibold" data-testid="text-confidence">
+                <div className="flex items-center justify-between mb-3">
+                  <span className="text-sm font-medium">置信度评分</span>
+                  <span className="text-lg font-mono font-bold" data-testid="text-confidence">
                     {analysisResult.confidence}%
                   </span>
                 </div>
-                <Progress value={analysisResult.confidence} className="h-2" />
+                <div className="relative h-3 bg-muted rounded-full overflow-hidden">
+                  <div
+                    className={`h-full transition-all duration-1000 ease-out ${getProgressColor(analysisResult.confidence)}`}
+                    style={{ width: `${analysisResult.confidence}%` }}
+                  />
+                </div>
               </div>
 
               {analysisResult.targetPrice && (
-                <div className="flex items-center justify-between">
-                  <span className="text-sm font-medium">目标价格</span>
-                  <span className="text-sm font-mono" data-testid="text-target-price">
+                <div className="flex items-center justify-between p-3 rounded-lg bg-green-500/10 border border-green-500/20">
+                  <span className="text-sm font-medium text-green-700 dark:text-green-400">目标价格</span>
+                  <span className="text-lg font-mono font-bold text-green-700 dark:text-green-400" data-testid="text-target-price">
                     ${analysisResult.targetPrice.toLocaleString()}
                   </span>
                 </div>
               )}
 
               {analysisResult.stopLoss && (
-                <div className="flex items-center justify-between">
-                  <span className="text-sm font-medium">止损价格</span>
-                  <span className="text-sm font-mono" data-testid="text-stop-loss">
+                <div className="flex items-center justify-between p-3 rounded-lg bg-red-500/10 border border-red-500/20">
+                  <span className="text-sm font-medium text-red-700 dark:text-red-400">止损价格</span>
+                  <span className="text-lg font-mono font-bold text-red-700 dark:text-red-400" data-testid="text-stop-loss">
                     ${analysisResult.stopLoss.toLocaleString()}
                   </span>
                 </div>
               )}
 
-              <div>
-                <span className="text-sm font-medium mb-2 block">分析理由</span>
-                <p className="text-sm text-muted-foreground" data-testid="text-reasoning">
+              <div className="pt-4 border-t border-border/50">
+                <span className="text-sm font-medium mb-3 block">AI分析理由</span>
+                <p className="text-sm text-muted-foreground leading-relaxed" data-testid="text-reasoning">
                   {analysisResult.reasoning}
                 </p>
               </div>
@@ -243,12 +269,14 @@ export default function Analysis() {
         )}
 
         {!analysisResult && (
-          <Card>
-            <CardContent className="flex flex-col items-center justify-center py-12">
-              <Brain className="h-12 w-12 text-muted-foreground mb-4" />
-              <h3 className="text-lg font-medium mb-2">等待分析</h3>
-              <p className="text-sm text-muted-foreground text-center">
-                填写左侧表单，开始AI分析
+          <Card className="border-dashed border-2 border-primary/20">
+            <CardContent className="flex flex-col items-center justify-center py-16">
+              <div className="p-4 rounded-full bg-gradient-to-br from-primary/10 to-purple/10 mb-4">
+                <Brain className="h-12 w-12 text-primary" />
+              </div>
+              <h3 className="text-lg font-semibold mb-2">等待分析</h3>
+              <p className="text-sm text-muted-foreground text-center max-w-sm">
+                填写左侧表单并点击"开始分析"，AI将为您生成专业的市场分析报告
               </p>
             </CardContent>
           </Card>

@@ -26,17 +26,29 @@ export default function Register() {
   const onSubmit = async (data: RegisterInput) => {
     setIsLoading(true);
     try {
-      const response = await fetch(`${import.meta.env.VITE_API_URL || ''}/api/register`, {
+      const apiUrl = import.meta.env.VITE_API_URL;
+      if (!apiUrl) {
+        throw new Error("API配置错误，请检查环境变量");
+      }
+
+      const response = await fetch(`${apiUrl}/api/register`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(data),
       });
 
-      const result = await response.json();
-
       if (!response.ok) {
-        throw new Error(result.message || "注册失败");
+        let errorMessage = "注册失败";
+        try {
+          const result = await response.json();
+          errorMessage = result.message || errorMessage;
+        } catch {
+          errorMessage = `服务器错误 (${response.status})`;
+        }
+        throw new Error(errorMessage);
       }
+
+      const result = await response.json();
 
       localStorage.setItem("auth_token", result.token);
       if (result.user) {

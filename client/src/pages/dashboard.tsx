@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useWebSocket } from "@/hooks/use-websocket";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -10,6 +10,8 @@ import type { MarketTop, WSPriceUpdate } from "@shared/schema";
 
 export default function Dashboard() {
   const [realtimePrices, setRealtimePrices] = useState<Map<string, WSPriceUpdate>>(new Map());
+  const [flashingSymbols, setFlashingSymbols] = useState<Set<string>>(new Set());
+  const prevPricesRef = useRef<Map<string, number>>(new Map());
 
   const { data: markets, isLoading } = useQuery<MarketTop[]>({
     queryKey: ["/api/markets/top"],
@@ -26,6 +28,18 @@ export default function Dashboard() {
   const { isConnected, send } = useWebSocket(wsUrl, {
     onMessage: (data: WSPriceUpdate) => {
       if (data.type === 'price' && data.symbol) {
+        const prevPrice = prevPricesRef.current.get(data.symbol);
+        if (prevPrice !== undefined && prevPrice !== data.price) {
+          setFlashingSymbols(prev => new Set(prev).add(data.symbol));
+          setTimeout(() => {
+            setFlashingSymbols(prev => {
+              const next = new Set(prev);
+              next.delete(data.symbol);
+              return next;
+            });
+          }, 500);
+        }
+        prevPricesRef.current.set(data.symbol, data.price);
         setRealtimePrices(prev => new Map(prev).set(data.symbol, data));
       }
     },
@@ -72,20 +86,26 @@ export default function Dashboard() {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-semibold mb-2">市场概览</h1>
+          <h1 className="text-2xl font-semibold mb-2 bg-gradient-to-r from-foreground to-muted-foreground bg-clip-text text-transparent">
+            市场概览
+          </h1>
           <p className="text-sm text-muted-foreground">实时加密货币市场数据</p>
         </div>
         <Tooltip>
           <TooltipTrigger asChild>
-            <div className="flex items-center gap-2 px-3 py-1 rounded-full bg-muted">
+            <div className={`flex items-center gap-2 px-3 py-1.5 rounded-full transition-all ${
+              isConnected 
+                ? 'bg-green-500/10 dark:bg-green-500/20 border border-green-500/30' 
+                : 'bg-muted'
+            }`}>
               {isConnected ? (
                 <>
-                  <Wifi className="h-3 w-3 text-green-600 dark:text-green-400" />
-                  <span className="text-xs text-muted-foreground">实时连接</span>
+                  <Wifi className="h-3.5 w-3.5 text-green-600 dark:text-green-400 animate-pulse" />
+                  <span className="text-xs font-medium text-green-700 dark:text-green-400">实时连接</span>
                 </>
               ) : (
                 <>
-                  <WifiOff className="h-3 w-3 text-muted-foreground" />
+                  <WifiOff className="h-3.5 w-3.5 text-muted-foreground" />
                   <span className="text-xs text-muted-foreground">离线</span>
                 </>
               )}
@@ -103,21 +123,50 @@ export default function Dashboard() {
           const displayPrice = realtimeData?.price ?? market.price;
           const displayChange = realtimeData?.change24h ?? market.change24h;
           const isPositive = displayChange >= 0;
+          const isFlashing = flashingSymbols.has(market.symbol);
           
           return (
-            <Card key={market.symbol} className="hover-elevate" data-testid={`card-market-${market.symbol}`}>
+            <Card 
+              key={market.symbol} 
+              className={`hover-elevate transition-all border ${
+                isPositive 
+                  ? 'border-green-500/20 dark:border-green-500/30' 
+                  : 'border-red-500/20 dark:border-red-500/30'
+              }`}
+              data-testid={`card-market-${market.symbol}`}
+            >
               <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2 gap-2">
                 <CardTitle className="text-sm font-medium">{market.symbol}</CardTitle>
-                <Activity className="h-4 w-4 text-muted-foreground" />
+                <div className={`p-1.5 rounded-full ${
+                  isPositive 
+                    ? 'bg-green-500/10 dark:bg-green-500/20' 
+                    : 'bg-red-500/10 dark:bg-red-500/20'
+                }`}>
+                  <Activity className={`h-3.5 w-3.5 ${
+                    isPositive ? 'text-green-600 dark:text-green-400' : 'text-red-600 dark:text-red-400'
+                  }`} />
+                </div>
               </CardHeader>
               <CardContent>
-                <div className="text-2xl font-mono font-semibold mb-2" data-testid={`text-price-${market.symbol}`}>
+                <div 
+                  className={`text-2xl font-mono font-bold mb-2 transition-all ${
+                    isFlashing ? 'price-flash' : ''
+                  } ${
+                    isPositive 
+                      ? 'text-green-600 dark:text-green-400' 
+                      : 'text-red-600 dark:text-red-400'
+                  }`}
+                  data-testid={`text-price-${market.symbol}`}
+                >
                   ${displayPrice.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                 </div>
                 <div className="flex items-center gap-2">
                   <Badge
-                    variant={isPositive ? "default" : "destructive"}
-                    className="flex items-center gap-1"
+                    className={`flex items-center gap-1 font-semibold ${
+                      isPositive
+                        ? 'bg-gradient-to-r from-green-500 to-emerald-500 text-white border-0'
+                        : 'bg-gradient-to-r from-red-500 to-rose-500 text-white border-0'
+                    }`}
                     data-testid={`badge-change-${market.symbol}`}
                   >
                     {isPositive ? (
@@ -130,8 +179,13 @@ export default function Dashboard() {
                   <span className="text-xs text-muted-foreground">24h</span>
                 </div>
                 {market.volume24h && (
-                  <div className="mt-2 text-xs text-muted-foreground">
-                    成交量: ${(market.volume24h / 1000000).toFixed(2)}M
+                  <div className="mt-3 pt-3 border-t border-border/50">
+                    <div className="flex items-center justify-between text-xs">
+                      <span className="text-muted-foreground">成交量</span>
+                      <span className="font-mono font-medium">
+                        ${(market.volume24h / 1000000).toFixed(2)}M
+                      </span>
+                    </div>
                   </div>
                 )}
               </CardContent>
