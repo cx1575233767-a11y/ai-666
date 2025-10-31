@@ -133,7 +133,7 @@ shared/
   - **品牌Hero区域**：
     * 大标题"多币种 AI 量化交易平台"（渐变文字）
     * 三个特性卡片（AI策略、智能风控、多交易所）
-    * 实时行情Ticker（BTC/ETH/BNB，带容错处理）
+    * 实时行情Ticker（BTC/ETH/BNB，带API容错处理）
     * 支持的交易所Logo展示
     * 风险提示
   - **高级交互**：
@@ -146,6 +146,21 @@ shared/
     * BrandHero.tsx - 品牌展示组件
     * FeatureItem.tsx - 特性卡片组件
     * Ticker.tsx - 实时行情组件（带API容错）
+
+- 2025-10-31: ✅ 修复Markets页面runtime error
+  - **问题**: 点击Markets页面出现`symbols?.filter is not a function`错误
+  - **根本原因**: API `/api/symbols?exchange=okx` 返回 `{symbols: [...]}` 对象而非数组
+  - **解决方案**:
+    * 从API响应中正确提取 `data.symbols` 字段
+    * 将字符串数组转换为Symbol对象（包含symbol, baseAsset, quoteAsset）
+    * 添加默认值 `symbols = []` 防止undefined
+    * 添加完整的error状态UI
+    * 移除不必要的optional chaining
+  - **测试验证**:
+    * Markets页面成功显示10个交易对（BTC/USDT, ETH/USDT等）
+    * 搜索功能正常工作
+    * 无runtime errors
+    * 通过Architect审查
 
 ## 生产就绪
 - ✅ 所有MVP功能已实现

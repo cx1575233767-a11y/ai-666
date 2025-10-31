@@ -10,16 +10,37 @@ import type { Symbol } from "@shared/schema";
 export default function Markets() {
   const [searchQuery, setSearchQuery] = useState("");
 
-  const { data: symbols, isLoading } = useQuery<Symbol[]>({
+  const { data: symbols = [], isLoading, error } = useQuery<Symbol[]>({
     queryKey: ["/api/symbols"],
     queryFn: async () => {
-      const response = await fetch(buildApiUrl('/api/symbols?exchange=okx'));
-      if (!response.ok) throw new Error("Failed to fetch symbols");
-      return response.json();
+      const url = buildApiUrl('/api/symbols?exchange=okx');
+      console.log('Fetching symbols from:', url);
+      
+      const response = await fetch(url);
+      console.log('Symbols response status:', response.status);
+      
+      if (!response.ok) {
+        console.error('Failed to fetch symbols, status:', response.status);
+        throw new Error("Failed to fetch symbols");
+      }
+      
+      const data = await response.json();
+      console.log('Symbols API response:', data);
+      
+      // API返回 {symbols: ["BTC/USDT", ...]}，需要提取symbols数组
+      const symbolsList = data.symbols || [];
+      console.log('Extracted symbols count:', symbolsList.length);
+      
+      // 转换为Symbol对象数组
+      return symbolsList.map((symbol: string) => ({
+        symbol,
+        baseAsset: symbol.split('/')[0],
+        quoteAsset: symbol.split('/')[1],
+      }));
     },
   });
 
-  const filteredSymbols = symbols?.filter((symbol) =>
+  const filteredSymbols = symbols.filter((symbol) =>
     symbol.symbol.toLowerCase().includes(searchQuery.toLowerCase())
   );
 
@@ -36,6 +57,26 @@ export default function Markets() {
             <Skeleton key={i} className="h-24" />
           ))}
         </div>
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="space-y-6">
+        <div>
+          <h1 className="text-2xl font-semibold mb-2">市场列表</h1>
+          <p className="text-sm text-muted-foreground">浏览所有可交易的加密货币对</p>
+        </div>
+        <Card>
+          <CardContent className="pt-6">
+            <div className="text-center">
+              <p className="text-muted-foreground">
+                {error instanceof Error ? error.message : "加载交易对失败"}
+              </p>
+            </div>
+          </CardContent>
+        </Card>
       </div>
     );
   }
@@ -60,7 +101,7 @@ export default function Markets() {
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
-        {filteredSymbols?.map((symbol) => (
+        {filteredSymbols.map((symbol) => (
           <Card key={symbol.symbol} className="hover-elevate" data-testid={`card-symbol-${symbol.symbol}`}>
             <CardHeader>
               <CardTitle className="text-lg">{symbol.symbol}</CardTitle>
@@ -76,7 +117,7 @@ export default function Markets() {
         ))}
       </div>
 
-      {filteredSymbols?.length === 0 && (
+      {filteredSymbols.length === 0 && (
         <Card>
           <CardContent className="flex flex-col items-center justify-center py-12">
             <Search className="h-12 w-12 text-muted-foreground mb-4" />
