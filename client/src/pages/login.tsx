@@ -33,7 +33,8 @@ export default function Login() {
         throw new Error("API配置错误，请检查环境变量");
       }
 
-      const response = await fetch(`${apiUrl}/api/login`, {
+      const baseUrl = apiUrl.endsWith('/') ? apiUrl.slice(0, -1) : apiUrl;
+      const response = await fetch(`${baseUrl}/api/login`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(data),
