@@ -13,7 +13,7 @@ export class ApiClient {
   }
 
   private getAuthHeaders(): Record<string, string> {
-    const token = localStorage.getItem('auth_token');
+    const token = localStorage.getItem('token');
     if (token) {
       return {
         'Authorization': `Bearer ${token}`,

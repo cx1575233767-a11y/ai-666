@@ -24,7 +24,7 @@ export default function Keys() {
   const { data: keys, isLoading } = useQuery<ExchangeKey[]>({
     queryKey: ["/api/exchange-keys"],
     queryFn: async () => {
-      const token = localStorage.getItem("auth_token");
+      const token = localStorage.getItem("token");
       if (!token) throw new Error("请先登录");
 
       const response = await fetch(buildApiUrl('/api/exchange-keys'), {
@@ -47,7 +47,7 @@ export default function Keys() {
 
   const addKeyMutation = useMutation({
     mutationFn: async (data: InsertExchangeKey) => {
-      const token = localStorage.getItem("auth_token");
+      const token = localStorage.getItem("token");
       if (!token) throw new Error("请先登录");
 
       const response = await fetch(buildApiUrl('/api/exchange-keys'), {
@@ -86,7 +86,7 @@ export default function Keys() {
 
   const deleteKeyMutation = useMutation({
     mutationFn: async (id: string) => {
-      const token = localStorage.getItem("auth_token");
+      const token = localStorage.getItem("token");
       if (!token) throw new Error("请先登录");
 
       const response = await fetch(buildApiUrl(`/api/exchange-keys/${id}`), {

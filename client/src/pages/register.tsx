@@ -53,7 +53,7 @@ export default function Register() {
       const result = await response.json();
       console.log('Register successful');
 
-      localStorage.setItem("auth_token", result.token);
+      localStorage.setItem("token", result.token);
       if (result.user) {
         localStorage.setItem("user", JSON.stringify(result.user));
       }
@@ -63,7 +63,9 @@ export default function Register() {
         description: "欢迎加入！",
       });
 
-      setLocation("/");
+      setTimeout(() => {
+        window.location.href = "/";
+      }, 500);
     } catch (error) {
       console.error('Registration error:', error);
       

@@ -23,7 +23,7 @@ export default function Orders() {
   const { data: orders, isLoading: ordersLoading } = useQuery<Order[]>({
     queryKey: ["/api/orders"],
     queryFn: async () => {
-      const token = localStorage.getItem("auth_token");
+      const token = localStorage.getItem("token");
       if (!token) throw new Error("请先登录");
 
       const response = await fetch(buildApiUrl('/api/orders'), {
@@ -37,7 +37,7 @@ export default function Orders() {
   const { data: exchangeKeys } = useQuery<ExchangeKey[]>({
     queryKey: ["/api/exchange-keys"],
     queryFn: async () => {
-      const token = localStorage.getItem("auth_token");
+      const token = localStorage.getItem("token");
       if (!token) throw new Error("请先登录");
 
       const response = await fetch(buildApiUrl('/api/exchange-keys'), {
@@ -61,7 +61,7 @@ export default function Orders() {
 
   const createOrderMutation = useMutation({
     mutationFn: async (data: CreateOrder) => {
-      const token = localStorage.getItem("auth_token");
+      const token = localStorage.getItem("token");
       if (!token) throw new Error("请先登录");
 
       const response = await fetch(buildApiUrl('/api/orders'), {

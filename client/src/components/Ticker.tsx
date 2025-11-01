@@ -11,14 +11,17 @@ const MOCK_DATA: MarketTop[] = [
 
 export function Ticker() {
   const { data } = useQuery<MarketTop[]>({
-    queryKey: ["/api/markets/top"],
+    queryKey: ["/api/v1/markets/top"],
     queryFn: async () => {
       try {
-        const response = await fetch(buildApiUrl('/api/markets/top?exchange=okx&timeframe=1h&limit=3'));
+        const response = await fetch(buildApiUrl('/api/v1/markets/top?limit=3'));
         if (!response.ok) return MOCK_DATA;
         
         const result = await response.json();
-        return Array.isArray(result) && result.length > 0 ? result : MOCK_DATA;
+        if (result && result.markets && Array.isArray(result.markets)) {
+          return result.markets.slice(0, 3);
+        }
+        return MOCK_DATA;
       } catch (error) {
         console.warn('Failed to fetch ticker data:', error);
         return MOCK_DATA;
@@ -26,9 +29,10 @@ export function Ticker() {
     },
     refetchInterval: 30000,
     retry: false,
+    enabled: true,
   });
 
-  const markets = Array.isArray(data) ? data.slice(0, 3) : MOCK_DATA;
+  const markets = Array.isArray(data) && data.length > 0 ? data.slice(0, 3) : MOCK_DATA;
 
   return (
     <div className="overflow-hidden">
