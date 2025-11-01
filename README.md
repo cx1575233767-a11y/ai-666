@@ -6,11 +6,12 @@
 
 ### 1. 配置环境变量
 
-在Replit Secrets中添加以下环境变量（点击左侧工具栏的🔒图标）：
+在 Vercel / Replit / 本地 `.env` 中至少配置以下变量：
 
 ```
-VITE_API_URL=https://642479cd-5595-471e-afc7-b1bb7f3317f6-00-1sh03m1merkx.janeway.replit.dev
-VITE_WS_URL=wss://642479cd-5595-471e-afc7-b1bb7f3317f6-00-1sh03m1merkx.janeway.replit.dev/ws
+VITE_API_BASE_URL=https://site-coinpilot-houduan-sbswblkr6mj8.code.run
+VITE_API_URL=https://site-coinpilot-houduan-sbswblkr6mj8.code.run  # 可选：兼容旧版本
+VITE_WS_URL=wss://site-coinpilot-houduan-sbswblkr6mj8.code.run/ws
 ```
 
 **或者**，复制 `.env.example` 为 `.env` 并填入配置：
@@ -56,10 +57,10 @@ npm run dev
 
 ### 🌐 后端API集成
 
-应用已配置连接到以下后端服务：
+应用默认连接到以下后端服务（可通过环境变量覆盖）：
 
-- **API基础地址**: `https://642479cd-5595-471e-afc7-b1bb7f3317f6-00-1sh03m1merkx.janeway.replit.dev`
-- **WebSocket**: `wss://642479cd-5595-471e-afc7-b1bb7f3317f6-00-1sh03m1merkx.janeway.replit.dev/ws`
+- **API基础地址**: `https://site-coinpilot-houduan-sbswblkr6mj8.code.run`
+- **WebSocket**: `wss://site-coinpilot-houduan-sbswblkr6mj8.code.run/ws`
 
 支持的API端点：
 - `GET /api/markets/top` - 获取TOP市场数据
@@ -164,8 +165,9 @@ npm run build
 ```
 
 ### 环境变量
-- `VITE_API_URL`: 后端API基础地址
-- `VITE_WS_URL`: WebSocket连接地址
+- `VITE_API_BASE_URL`：后端 API 基础地址（推荐）
+- `VITE_API_URL`：可选，兼容旧配置；若同时存在优先使用 `VITE_API_BASE_URL`
+- `VITE_WS_URL`：WebSocket 连接地址；未配置时会基于 API 地址自动推导
 
 ### 代码规范
 - 遵循 `design_guidelines.md` 中的设计规范
@@ -202,6 +204,24 @@ npm run build
 - ✅ 实现API密钥管理
 - ✅ 支持深色/浅色主题切换
 - ✅ 连接到已部署的后端API
+
+## ✅ 本地自测步骤
+
+1. `npm install`
+2. `npm run check`
+3. `npm run build`
+4. （可选）`npm run dev` 并访问 `http://localhost:5173`
+
+> 提示：当前示例后端域名 `site-coinpilot-houduan-sbswblkr6mj8.code.run` 暂不可解析，如需完整联通请替换为可访问的后端地址。
+
+## 📸 截图（位于 `docs/screenshots/`）
+
+- Dashboard：`dashboard.png`
+- Markets：`markets.png`
+- AI 预测：`ai-predict.png`
+- History：`history.png`
+- Settings：`settings.png`
+- WebSocket 日志：`ws-log.png`
 
 ## 📄 许可证
 

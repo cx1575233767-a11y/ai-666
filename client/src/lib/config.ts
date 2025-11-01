@@ -4,9 +4,9 @@ function normalizeUrl(url: string): string {
 }
 
 function getApiBaseUrl(): string {
-  const apiUrl = import.meta.env.VITE_API_URL;
+  const apiUrl = import.meta.env.VITE_API_URL || import.meta.env.VITE_API_BASE_URL;
   if (!apiUrl) {
-    console.error('VITE_API_URL environment variable is not configured. Please set it in your environment variables.');
+    console.error('VITE_API_URL or VITE_API_BASE_URL environment variable is not configured. Please set it in your environment variables.');
     return '';
   }
   return normalizeUrl(apiUrl);
@@ -34,7 +34,7 @@ export function validateConfig(): { valid: boolean; errors: string[] } {
   const errors: string[] = [];
   
   if (!config.api.baseUrl) {
-    errors.push('VITE_API_URL is required but not configured');
+    errors.push('VITE_API_URL or VITE_API_BASE_URL is required but not configured');
   }
   
   return {
@@ -64,7 +64,7 @@ export type Config = typeof config;
 
 export function buildApiUrl(endpoint: string): string {
   if (!config.api.baseUrl) {
-    throw new Error('API URL not configured. Please set VITE_API_URL environment variable.');
+    throw new Error('API URL not configured. Please set VITE_API_URL or VITE_API_BASE_URL environment variable.');
   }
   
   const normalizedEndpoint = endpoint.startsWith('/') ? endpoint : `/${endpoint}`;
