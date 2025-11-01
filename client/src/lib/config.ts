@@ -51,10 +51,10 @@ export const config = {
   websocket: {
     url: getWebSocketUrl(),
     reconnectInterval: 3000,
-    maxReconnectAttempts: 5,
+    maxReconnectAttempts: Number.POSITIVE_INFINITY,
   },
   auth: {
-    tokenKey: 'auth_token',
+    tokenKey: 'token',
     userKey: 'user',
     tokenExpiry: 7 * 24 * 60 * 60 * 1000, // 7 days in milliseconds
   },

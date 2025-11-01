@@ -18,13 +18,13 @@ import {
   Target,
   Shield
 } from "lucide-react";
-import { api, ApiException } from "@/lib/api";
 import { useTranslation } from "react-i18next";
 import { MembershipWall } from "@/components/MembershipWall";
 import { useAuth } from "@/contexts/AuthContext";
 import { TradingViewChart } from "@/components/TradingViewChart";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { useToast } from "@/hooks/use-toast";
+import { apiClient, ApiError } from "@/lib/api-client";
 
 interface AnalysisResult {
   signal: "BUY" | "SELL" | "HOLD";
@@ -49,7 +49,20 @@ export default function Analysis() {
 
   const analysisMutation = useMutation({
     mutationFn: async (params: { exchange: string; symbol: string; timeframe: string; lookback: number }) => {
-      return await api.post<AnalysisResult>("/api/v1/analysis", params);
+      const response = await apiClient.tryEndpoints<any>([
+        { endpoint: "/analyze", method: "POST", body: params, requiresAuth: true },
+        { endpoint: "/ai/predict", method: "POST", body: params, requiresAuth: true },
+        { endpoint: "/api/v1/analysis", method: "POST", body: params, requiresAuth: true },
+        { endpoint: "/api/analysis", method: "POST", body: params, requiresAuth: true },
+      ], { requiresAuth: true });
+
+      if (response?.result) {
+        return response.result as AnalysisResult;
+      }
+      if (response?.data) {
+        return response.data as AnalysisResult;
+      }
+      return response as AnalysisResult;
     },
     onSuccess: (data) => {
       toast({
@@ -57,16 +70,23 @@ export default function Analysis() {
         description: t("analysis.analysisCompleteDesc"),
       });
     },
-    onError: (error: ApiException) => {
-      if (error.code === "PRO_REQUIRED") {
+    onError: (error: unknown) => {
+      if (error instanceof ApiError && error.code === "PRO_REQUIRED") {
         if (!isOwner) {
           setShowProWall(true);
         }
       } else {
+        const errorMessage =
+          error instanceof ApiError
+            ? error.message
+            : error instanceof Error
+              ? error.message
+              : "分析请求失败，请稍后重试";
+
         toast({
           variant: "destructive",
           title: t("common.error"),
-          description: error.message,
+          description: errorMessage,
         });
       }
     },
@@ -277,7 +297,13 @@ export default function Analysis() {
               ) : analysisMutation.error ? (
                 <Alert variant="destructive">
                   <AlertCircle className="h-4 w-4" />
-                  <AlertDescription>{analysisMutation.error.message}</AlertDescription>
+                  <AlertDescription>
+                    {analysisMutation.error instanceof ApiError
+                      ? analysisMutation.error.message
+                      : analysisMutation.error instanceof Error
+                        ? analysisMutation.error.message
+                        : "分析请求失败，请稍后重试??"}
+                  </AlertDescription>
                 </Alert>
               ) : (
                 <TradingViewChart

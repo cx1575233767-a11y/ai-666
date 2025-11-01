@@ -4,7 +4,6 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { createOrderSchema, type CreateOrder, type Order, type ExchangeKey } from "@shared/schema";
 import { queryClient } from "@/lib/queryClient";
-import { buildApiUrl } from "@/lib/config";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
@@ -15,6 +14,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, Di
 import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/hooks/use-toast";
 import { ShoppingCart, Plus, Loader2 } from "lucide-react";
+import { apiClient, ApiError } from "@/lib/api-client";
 
 export default function Orders() {
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
@@ -23,28 +23,29 @@ export default function Orders() {
   const { data: orders, isLoading: ordersLoading } = useQuery<Order[]>({
     queryKey: ["/api/orders"],
     queryFn: async () => {
-      const token = localStorage.getItem("token");
-      if (!token) throw new Error("请先登录");
+      const data = await apiClient.tryEndpoints<any>([
+        { endpoint: "/orders", method: "GET", requiresAuth: true },
+        { endpoint: "/api/orders", method: "GET", requiresAuth: true },
+      ]);
 
-      const response = await fetch(buildApiUrl('/api/orders'), {
-        headers: { "Authorization": `Bearer ${token}` },
-      });
-      if (!response.ok) throw new Error("Failed to fetch orders");
-      return response.json();
+      if (Array.isArray(data)) return data;
+      if (Array.isArray(data?.orders)) return data.orders;
+      return [];
     },
   });
 
   const { data: exchangeKeys } = useQuery<ExchangeKey[]>({
     queryKey: ["/api/exchange-keys"],
     queryFn: async () => {
-      const token = localStorage.getItem("token");
-      if (!token) throw new Error("请先登录");
+      const data = await apiClient.tryEndpoints<any>([
+        { endpoint: "/keys", method: "GET", requiresAuth: true },
+        { endpoint: "/exchange-keys", method: "GET", requiresAuth: true },
+        { endpoint: "/api/exchange-keys", method: "GET", requiresAuth: true },
+      ]);
 
-      const response = await fetch(buildApiUrl('/api/exchange-keys'), {
-        headers: { "Authorization": `Bearer ${token}` },
-      });
-      if (!response.ok) throw new Error("Failed to fetch keys");
-      return response.json();
+      if (Array.isArray(data)) return data;
+      if (Array.isArray(data?.keys)) return data.keys;
+      return [];
     },
   });
 
@@ -61,24 +62,10 @@ export default function Orders() {
 
   const createOrderMutation = useMutation({
     mutationFn: async (data: CreateOrder) => {
-      const token = localStorage.getItem("token");
-      if (!token) throw new Error("请先登录");
-
-      const response = await fetch(buildApiUrl('/api/orders'), {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "Authorization": `Bearer ${token}`,
-        },
-        body: JSON.stringify(data),
-      });
-
-      if (!response.ok) {
-        const error = await response.json();
-        throw new Error(error.message || "创建订单失败");
-      }
-
-      return response.json();
+      return await apiClient.tryEndpoints<any>([
+        { endpoint: "/orders", method: "POST", body: data, requiresAuth: true },
+        { endpoint: "/api/orders", method: "POST", body: data, requiresAuth: true },
+      ]);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/orders"] });
@@ -92,7 +79,7 @@ export default function Orders() {
     onError: (error) => {
       toast({
         title: "创建订单失败",
-        description: error instanceof Error ? error.message : "请稍后重试",
+        description: error instanceof ApiError ? error.message : error instanceof Error ? error.message : "请稍后重试",
         variant: "destructive",
       });
     },

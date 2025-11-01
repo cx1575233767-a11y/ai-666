@@ -4,7 +4,6 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { insertExchangeKeySchema, type InsertExchangeKey, type ExchangeKey } from "@shared/schema";
 import { queryClient } from "@/lib/queryClient";
-import { buildApiUrl } from "@/lib/config";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
@@ -16,6 +15,7 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/hooks/use-toast";
 import { Key, Plus, Trash2, Loader2, ShieldAlert } from "lucide-react";
+import { apiClient, ApiError } from "@/lib/api-client";
 
 export default function Keys() {
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
@@ -24,14 +24,15 @@ export default function Keys() {
   const { data: keys, isLoading } = useQuery<ExchangeKey[]>({
     queryKey: ["/api/exchange-keys"],
     queryFn: async () => {
-      const token = localStorage.getItem("token");
-      if (!token) throw new Error("请先登录");
+      const data = await apiClient.tryEndpoints<any>([
+        { endpoint: "/keys", method: "GET", requiresAuth: true },
+        { endpoint: "/exchange-keys", method: "GET", requiresAuth: true },
+        { endpoint: "/api/exchange-keys", method: "GET", requiresAuth: true },
+      ]);
 
-      const response = await fetch(buildApiUrl('/api/exchange-keys'), {
-        headers: { "Authorization": `Bearer ${token}` },
-      });
-      if (!response.ok) throw new Error("Failed to fetch keys");
-      return response.json();
+      if (Array.isArray(data)) return data;
+      if (Array.isArray(data?.keys)) return data.keys;
+      return [];
     },
   });
 
@@ -47,24 +48,11 @@ export default function Keys() {
 
   const addKeyMutation = useMutation({
     mutationFn: async (data: InsertExchangeKey) => {
-      const token = localStorage.getItem("token");
-      if (!token) throw new Error("请先登录");
-
-      const response = await fetch(buildApiUrl('/api/exchange-keys'), {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "Authorization": `Bearer ${token}`,
-        },
-        body: JSON.stringify(data),
-      });
-
-      if (!response.ok) {
-        const error = await response.json();
-        throw new Error(error.message || "添加密钥失败");
-      }
-
-      return response.json();
+      return await apiClient.tryEndpoints<any>([
+        { endpoint: "/keys", method: "POST", body: data, requiresAuth: true },
+        { endpoint: "/exchange-keys", method: "POST", body: data, requiresAuth: true },
+        { endpoint: "/api/exchange-keys", method: "POST", body: data, requiresAuth: true },
+      ]);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/exchange-keys"] });
@@ -78,7 +66,7 @@ export default function Keys() {
     onError: (error) => {
       toast({
         title: "添加密钥失败",
-        description: error instanceof Error ? error.message : "请稍后重试",
+        description: error instanceof ApiError ? error.message : error instanceof Error ? error.message : "请稍后重试",
         variant: "destructive",
       });
     },
@@ -86,16 +74,11 @@ export default function Keys() {
 
   const deleteKeyMutation = useMutation({
     mutationFn: async (id: string) => {
-      const token = localStorage.getItem("token");
-      if (!token) throw new Error("请先登录");
-
-      const response = await fetch(buildApiUrl(`/api/exchange-keys/${id}`), {
-        method: "DELETE",
-        headers: { "Authorization": `Bearer ${token}` },
-      });
-
-      if (!response.ok) throw new Error("Failed to delete key");
-      return response.json();
+      return await apiClient.tryEndpoints<any>([
+        { endpoint: `/keys/${id}`, method: "DELETE", requiresAuth: true },
+        { endpoint: `/exchange-keys/${id}`, method: "DELETE", requiresAuth: true },
+        { endpoint: `/api/exchange-keys/${id}`, method: "DELETE", requiresAuth: true },
+      ]);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/exchange-keys"] });
@@ -107,7 +90,7 @@ export default function Keys() {
     onError: (error) => {
       toast({
         title: "删除失败",
-        description: error instanceof Error ? error.message : "请稍后重试",
+        description: error instanceof ApiError ? error.message : error instanceof Error ? error.message : "请稍后重试",
         variant: "destructive",
       });
     },

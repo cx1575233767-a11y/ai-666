@@ -13,6 +13,8 @@ import { BrandHero } from "@/components/BrandHero";
 import { buildApiUrl } from "@/lib/config";
 import { SiGoogle } from "react-icons/si";
 import { useTranslation } from "react-i18next";
+import { useAuth } from "@/contexts/AuthContext";
+import { ApiError } from "@/lib/api-client";
 
 export default function Login() {
   const [, setLocation] = useLocation();
@@ -20,6 +22,7 @@ export default function Login() {
   const [rememberMe, setRememberMe] = useState(false);
   const { toast } = useToast();
   const { t } = useTranslation();
+  const { login } = useAuth();
 
   const form = useForm<LoginInput>({
     resolver: zodResolver(loginSchema),
@@ -32,36 +35,7 @@ export default function Login() {
   const onSubmit = async (data: LoginInput) => {
     setIsLoading(true);
     try {
-      const url = buildApiUrl('/api/login');
-      console.log('Logging in to:', url);
-      
-      const response = await fetch(url, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(data),
-      });
-
-      console.log('Login response status:', response.status);
-
-      if (!response.ok) {
-        let errorMessage = "登录失败";
-        try {
-          const result = await response.json();
-          errorMessage = result.message || errorMessage;
-          console.error('Login failed:', result);
-        } catch {
-          errorMessage = `服务器错误 (${response.status})`;
-        }
-        throw new Error(errorMessage);
-      }
-
-      const result = await response.json();
-      console.log('Login successful');
-
-      localStorage.setItem("token", result.token);
-      if (result.user) {
-        localStorage.setItem("user", JSON.stringify(result.user));
-      }
+      await login(data.username, data.password);
 
       toast({
         title: "登录成功",
@@ -75,7 +49,20 @@ export default function Login() {
       let errorTitle = "登录失败";
       let errorDescription = "请检查用户名和密码";
       
-      if (error instanceof Error) {
+      if (error instanceof ApiError) {
+        if (error.code === 'AUTH_REQUIRED' || error.code === 'INVALID_CREDENTIALS') {
+          errorTitle = "认证失败";
+          errorDescription = error.message || "用户名或密码错误，请重试";
+        } else if (error.code === 'NETWORK_ERROR') {
+          errorTitle = "网络错误";
+          errorDescription = "无法连接到服务器，请检查网络连接";
+        } else if (error.code === 'NO_ENDPOINTS') {
+          errorTitle = "配置错误";
+          errorDescription = "接口地址未配置，请联系管理员";
+        } else {
+          errorDescription = error.message;
+        }
+      } else if (error instanceof Error) {
         if (error.message.includes('API URL not configured')) {
           errorTitle = "配置错误";
           errorDescription = "后端API地址未配置，请联系管理员";

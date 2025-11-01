@@ -4,7 +4,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Search } from "lucide-react";
-import { buildApiUrl } from "@/lib/config";
+import { apiClient } from "@/lib/api-client";
 import type { Symbol } from "@shared/schema";
 
 export default function Markets() {
@@ -13,30 +13,30 @@ export default function Markets() {
   const { data: symbols = [], isLoading, error } = useQuery<Symbol[]>({
     queryKey: ["/api/symbols"],
     queryFn: async () => {
-      const url = buildApiUrl('/api/symbols?exchange=okx');
-      console.log('Fetching symbols from:', url);
-      
-      const response = await fetch(url);
-      console.log('Symbols response status:', response.status);
-      
-      if (!response.ok) {
-        console.error('Failed to fetch symbols, status:', response.status);
-        throw new Error("Failed to fetch symbols");
-      }
-      
-      const data = await response.json();
-      console.log('Symbols API response:', data);
-      
-      // API直接返回数组 ["BTC/USDT", "ETH/USDT", ...]
-      const symbolsList = Array.isArray(data) ? data : (data.symbols || []);
-      console.log('Extracted symbols count:', symbolsList.length);
-      
-      // 转换为Symbol对象数组
-      return symbolsList.map((symbol: string) => ({
-        symbol,
-        baseAsset: symbol.split('/')[0],
-        quoteAsset: symbol.split('/')[1],
-      }));
+      const data = await apiClient.tryEndpoints<any>([
+        `/markets/symbols?exchange=okx`,
+        `/markets?exchange=okx`,
+        `/api/symbols?exchange=okx`,
+      ]);
+
+      const symbolsList = Array.isArray(data)
+        ? data
+        : Array.isArray(data?.symbols)
+          ? data.symbols
+          : Array.isArray(data?.data)
+            ? data.data
+            : [];
+
+      return symbolsList.map((symbol: string | Symbol) => {
+        if (typeof symbol === "string") {
+          return {
+            symbol,
+            baseAsset: symbol.includes('/') ? symbol.split('/')[0] : symbol,
+            quoteAsset: symbol.includes('/') ? symbol.split('/')[1] : "USDT",
+          };
+        }
+        return symbol;
+      });
     },
   });
 

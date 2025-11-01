@@ -31,12 +31,12 @@ import {
   Copy,
   Filter
 } from "lucide-react";
-import { api } from "@/lib/api";
 import { useTranslation } from "react-i18next";
 import { MembershipWall } from "@/components/MembershipWall";
 import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/hooks/use-toast";
 import { format } from "date-fns";
+import { apiClient } from "@/lib/api-client";
 
 interface AnalysisRecord {
   id: string;
@@ -71,8 +71,13 @@ export default function History() {
       if (timeframe !== "all") params.timeframe = timeframe;
       
       try {
-        const data = await api.get<any>("/api/v1/analysis/history", params);
-        return Array.isArray(data) ? data : data.records || [];
+        const searchParams = new URLSearchParams(params).toString();
+        const data = await apiClient.tryEndpoints<any>([
+          { endpoint: `/analysis/history${searchParams ? `?${searchParams}` : ""}`, method: "GET", requiresAuth: true },
+          { endpoint: `/ai/history${searchParams ? `?${searchParams}` : ""}`, method: "GET", requiresAuth: true },
+          { endpoint: `/api/v1/analysis/history${searchParams ? `?${searchParams}` : ""}`, method: "GET", requiresAuth: true },
+        ]);
+        return Array.isArray(data) ? data : data.records || data.data || [];
       } catch (error) {
         return [];
       }

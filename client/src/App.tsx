@@ -8,6 +8,7 @@ import { AppSidebar } from "@/components/app-sidebar";
 import { Button } from "@/components/ui/button";
 import { Moon, Sun } from "lucide-react";
 import { AuthProvider } from "@/contexts/AuthContext";
+import { getStoredToken } from "@/lib/api-client";
 import { LanguageSwitcher } from "@/components/LanguageSwitcher";
 
 import Dashboard from "@/pages/dashboard";
@@ -62,7 +63,7 @@ function ThemeToggle() {
 
 function ProtectedRoute({ component: Component }: { component: () => JSX.Element }) {
   const [location] = useLocation();
-  const token = localStorage.getItem("token");
+  const token = getStoredToken();
 
   if (!token) {
     return <Redirect to="/login" />;
@@ -72,7 +73,7 @@ function ProtectedRoute({ component: Component }: { component: () => JSX.Element
 }
 
 function PublicRoute({ component: Component }: { component: () => JSX.Element }) {
-  const token = localStorage.getItem("token");
+  const token = getStoredToken();
 
   if (token) {
     return <Redirect to="/" />;

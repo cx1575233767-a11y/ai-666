@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { TrendingUp, TrendingDown, Target } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { buildApiUrl } from "@/lib/config";
+import { apiClient } from "@/lib/api-client";
 
 interface TradingViewChartProps {
   exchange?: string;
@@ -132,17 +132,13 @@ export function TradingViewChart({
     const fetchData = async () => {
       try {
         setIsLoading(true);
-        const token = localStorage.getItem("token");
-        const response = await fetch(
-          buildApiUrl(`/api/candles?exchange=${exchange}&symbol=${symbol.replace("/", "")}&timeframe=${timeframe}&limit=200`),
-          {
-            headers: token ? { Authorization: `Bearer ${token}` } : {},
-          }
-        );
-
-        if (!response.ok) throw new Error("Failed to fetch candle data");
-        
-        const data = await response.json();
+        const params = `exchange=${exchange}&symbol=${symbol.replace("/", "")}&timeframe=${timeframe}&limit=200`;
+        const data = await apiClient.tryEndpoints<any>([
+          `/markets/candles?${params}`,
+          `/candles?${params}`,
+          `/api/ohlcv?${params}`,
+          `/api/candles?${params}`,
+        ], { requiresAuth: true });
         
         const candleData = Array.isArray(data) 
           ? data.map((candle: any) => ({
@@ -174,27 +170,24 @@ export function TradingViewChart({
     if (!isLoading && candlestickSeriesRef.current) {
       const fetchData = async () => {
         try {
-          const token = localStorage.getItem("token");
-          const response = await fetch(
-            buildApiUrl(`/api/candles?exchange=${exchange}&symbol=${symbol.replace("/", "")}&timeframe=${timeframe}&limit=200`),
-            {
-              headers: token ? { Authorization: `Bearer ${token}` } : {},
-            }
-          );
+          const params = `exchange=${exchange}&symbol=${symbol.replace("/", "")}&timeframe=${timeframe}&limit=200`;
+          const data = await apiClient.tryEndpoints<any>([
+            `/markets/candles?${params}`,
+            `/candles?${params}`,
+            `/api/ohlcv?${params}`,
+            `/api/candles?${params}`,
+          ], { requiresAuth: true });
 
-          if (response.ok) {
-            const data = await response.json();
-            const candleData = Array.isArray(data) 
-              ? data.map((candle: any) => ({
-                  time: (candle.timestamp / 1000) as Time,
-                  open: candle.open,
-                  high: candle.high,
-                  low: candle.low,
-                  close: candle.close,
-                }))
-              : [];
-            await fetchIndicators(candleData);
-          }
+          const candleData = Array.isArray(data) 
+            ? data.map((candle: any) => ({
+                time: (candle.timestamp / 1000) as Time,
+                open: candle.open,
+                high: candle.high,
+                low: candle.low,
+                close: candle.close,
+              }))
+            : [];
+          await fetchIndicators(candleData);
         } catch (error) {
           console.error("Error refreshing indicators:", error);
         }
@@ -205,20 +198,16 @@ export function TradingViewChart({
   }, [indicators]);
 
   const fetchIndicators = async (candleData: any[]) => {
-    indicators.filter(ind => ind.enabled).forEach(async (indicator) => {
+    const activeIndicators = indicators.filter((ind) => ind.enabled);
+    await Promise.all(activeIndicators.map(async (indicator) => {
       try {
-        const token = localStorage.getItem("token");
-        const response = await fetch(
-          buildApiUrl(`/api/indicators/${indicator.id}?exchange=${exchange}&symbol=${symbol.replace("/", "")}&timeframe=${timeframe}`),
-          {
-            headers: token ? { Authorization: `Bearer ${token}` } : {},
-          }
-        );
+        const params = `exchange=${exchange}&symbol=${symbol.replace("/", "")}&timeframe=${timeframe}`;
+        const data = await apiClient.tryEndpoints<any>([
+          `/indicators/${indicator.id}?${params}`,
+          `/markets/indicators/${indicator.id}?${params}`,
+          `/api/indicators/${indicator.id}?${params}`,
+        ], { requiresAuth: true });
 
-        if (!response.ok) return;
-        
-        const data = await response.json();
-        
         const lineData = Array.isArray(data)
           ? data.map((point: any) => ({
               time: (point.timestamp / 1000) as Time,
@@ -227,7 +216,7 @@ export function TradingViewChart({
           : [];
 
         if (!chartRef.current) return;
-        
+
         let lineSeries = indicatorSeriesRef.current.get(indicator.id);
         if (!lineSeries) {
           lineSeries = chartRef.current.addSeries(LineSeries, {
@@ -237,29 +226,28 @@ export function TradingViewChart({
           });
           indicatorSeriesRef.current.set(indicator.id, lineSeries);
         }
-        
-        if (lineData.length > 0 && lineSeries) {
-          lineSeries.setData(lineData);
+
+        if (lineSeries) {
+          if (lineData.length > 0) {
+            lineSeries.setData(lineData);
+          } else {
+            lineSeries.setData([]);
+          }
         }
       } catch (error) {
         console.error(`Error fetching ${indicator.id}:`, error);
       }
-    });
+    }));
   };
 
   const fetchAISignals = async () => {
     try {
-      const token = localStorage.getItem("token");
-      const response = await fetch(
-        buildApiUrl(`/api/ai-signals?exchange=${exchange}&symbol=${symbol.replace("/", "")}&timeframe=${timeframe}`),
-        {
-          headers: token ? { Authorization: `Bearer ${token}` } : {},
-        }
-      );
-
-      if (!response.ok) return;
-      
-      const data = await response.json();
+      const payload = { exchange, symbol, timeframe };
+      const data = await apiClient.tryEndpoints<any>([
+        { endpoint: "/ai/predict", method: "POST", body: payload, requiresAuth: true },
+        { endpoint: "/ai/signals", method: "POST", body: payload, requiresAuth: true },
+        `/api/ai-signals?exchange=${exchange}&symbol=${symbol.replace("/", "")}&timeframe=${timeframe}`,
+      ], { requiresAuth: true });
       setAiSignals(Array.isArray(data) ? data : []);
       
       if (candlestickSeriesRef.current && typeof (candlestickSeriesRef.current as any).setMarkers === 'function') {

@@ -33,7 +33,6 @@ import {
   TrendingDown,
   AlertCircle
 } from "lucide-react";
-import { api } from "@/lib/api";
 import { queryClient } from "@/lib/queryClient";
 import { useTranslation } from "react-i18next";
 import { MembershipWall } from "@/components/MembershipWall";
@@ -41,6 +40,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/hooks/use-toast";
 import { format } from "date-fns";
 import { useLocation } from "wouter";
+import { apiClient, ApiError } from "@/lib/api-client";
 
 interface Strategy {
   id: string;
@@ -83,8 +83,12 @@ export default function Strategies() {
     queryKey: ["/api/v1/strategies"],
     queryFn: async () => {
       try {
-        const data = await api.get<any>("/api/v1/strategies");
-        return Array.isArray(data) ? data : data.strategies || [];
+        const data = await apiClient.tryEndpoints<any>([
+          { endpoint: "/strategies", method: "GET", requiresAuth: true },
+          { endpoint: "/api/v1/strategies", method: "GET", requiresAuth: true },
+          { endpoint: "/api/strategies", method: "GET", requiresAuth: true },
+        ]);
+        return Array.isArray(data) ? data : data.strategies || data.data || [];
       } catch (error) {
         return [];
       }
@@ -94,14 +98,19 @@ export default function Strategies() {
 
   const createMutation = useMutation({
     mutationFn: async (data: any) => {
-      return await api.post("/api/v1/strategies", {
+      const payload = {
         ...data,
         stopLoss: parseFloat(data.stopLoss),
         takeProfit: parseFloat(data.takeProfit),
         trailingStop: parseFloat(data.trailingStop),
         maxPositionSize: parseFloat(data.maxPositionSize),
         maxConcurrentPositions: parseInt(data.maxConcurrentPositions),
-      });
+      };
+      return await apiClient.tryEndpoints<any>([
+        { endpoint: "/strategies", method: "POST", body: payload, requiresAuth: true },
+        { endpoint: "/api/v1/strategies", method: "POST", body: payload, requiresAuth: true },
+        { endpoint: "/api/strategies", method: "POST", body: payload, requiresAuth: true },
+      ]);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/v1/strategies"] });
@@ -126,14 +135,18 @@ export default function Strategies() {
       toast({
         variant: "destructive",
         title: t("common.error"),
-        description: error.message,
+        description: error instanceof ApiError ? error.message : error?.message ?? "策略创建失败",
       });
     },
   });
 
   const toggleMutation = useMutation({
     mutationFn: async ({ id, status }: { id: string; status: "RUNNING" | "STOPPED" }) => {
-      return await api.patch(`/api/v1/strategies/${id}`, { status });
+      return await apiClient.tryEndpoints<any>([
+        { endpoint: `/strategies/${id}`, method: "PATCH", body: { status }, requiresAuth: true },
+        { endpoint: `/api/v1/strategies/${id}`, method: "PATCH", body: { status }, requiresAuth: true },
+        { endpoint: `/api/strategies/${id}`, method: "PATCH", body: { status }, requiresAuth: true },
+      ]);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/v1/strategies"] });
@@ -146,7 +159,7 @@ export default function Strategies() {
       toast({
         variant: "destructive",
         title: t("common.error"),
-        description: error.message,
+        description: error instanceof ApiError ? error.message : error?.message ?? "策略创建失败??",
       });
     },
   });

@@ -37,7 +37,10 @@ export function useWebSocket(url: string | null, options: UseWebSocketOptions = 
   const connect = useCallback(() => {
     if (!url || !shouldConnectRef.current || !mountedRef.current) return;
 
-    if (reconnectAttemptsRef.current >= maxReconnectAttempts) {
+    if (
+      Number.isFinite(maxReconnectAttempts) &&
+      reconnectAttemptsRef.current >= maxReconnectAttempts
+    ) {
       console.warn("Max WebSocket reconnect attempts reached");
       return;
     }
@@ -81,7 +84,13 @@ export function useWebSocket(url: string | null, options: UseWebSocketOptions = 
         wsRef.current = null;
         onCloseRef.current?.();
 
-        if (shouldConnectRef.current && reconnectAttemptsRef.current < maxReconnectAttempts) {
+        if (shouldConnectRef.current) {
+          if (Number.isFinite(maxReconnectAttempts)) {
+            if (reconnectAttemptsRef.current >= maxReconnectAttempts) {
+              return;
+            }
+          }
+
           reconnectAttemptsRef.current += 1;
           reconnectTimeoutRef.current = setTimeout(() => {
             if (mountedRef.current) {

@@ -1,5 +1,6 @@
 import { createContext, useContext, useState, useEffect, ReactNode } from "react";
-import { buildApiUrl } from "@/lib/config";
+import { config } from "@/lib/config";
+import { apiClient, ApiError, getStoredToken, persistToken } from "@/lib/api-client";
 
 export type Membership = "FREE" | "PRO" | "VIP";
 
@@ -39,33 +40,59 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const isOwner = isUserInOwnerWhitelist(user?.email);
   const hasProAccess = isOwner || user?.membership === "PRO" || user?.membership === "VIP";
 
+  const userStorageKey = config.auth.userKey;
+
+  const saveUserToStorage = (userData: User | null) => {
+    if (typeof window === "undefined") return;
+    if (userData) {
+      localStorage.setItem(userStorageKey, JSON.stringify(userData));
+    } else {
+      localStorage.removeItem(userStorageKey);
+    }
+  };
+
+  const normalizeUser = (data: any): User | null => {
+    if (!data) return null;
+    const rawUser = data.user || data.profile || data;
+    if (!rawUser) return null;
+
+    return {
+      id: typeof rawUser.id === "number" ? rawUser.id : Number(rawUser.id) || 0,
+      email: rawUser.email || rawUser.username || "",
+      username: rawUser.username || rawUser.email || "",
+      membership: (rawUser.membership || rawUser.plan || "FREE").toUpperCase() as Membership,
+    };
+  };
+
   const fetchUser = async () => {
-    const token = localStorage.getItem("token");
+    const token = getStoredToken();
     if (!token) {
       setIsLoading(false);
       return;
     }
 
     try {
-      const response = await fetch(buildApiUrl("/api/user"), {
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
-      });
+      const data = await apiClient.tryEndpoints<User | { user?: User }>(
+        [
+          { endpoint: "/auth/profile", method: "GET", requiresAuth: true },
+          { endpoint: "/profile", method: "GET", requiresAuth: true },
+          { endpoint: "/api/user", method: "GET", requiresAuth: true },
+        ],
+      );
 
-      if (response.ok) {
-        const userData = await response.json();
-        setUser({
-          ...userData,
-          membership: userData.membership || "FREE",
-        });
+      const normalized = normalizeUser(data);
+      if (normalized) {
+        setUser(normalized);
+        saveUserToStorage(normalized);
       } else {
-        localStorage.removeItem("token");
+        persistToken(null);
+        saveUserToStorage(null);
         setUser(null);
       }
     } catch (error) {
       console.error("Failed to fetch user:", error);
-      localStorage.removeItem("token");
+      persistToken(null);
+      saveUserToStorage(null);
       setUser(null);
     } finally {
       setIsLoading(false);
@@ -77,26 +104,39 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const login = async (username: string, password: string) => {
-    const response = await fetch(buildApiUrl("/api/login"), {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({ username, password }),
-    });
+    try {
+      const data = await apiClient.tryEndpoints<any>(
+        [
+          { endpoint: "/auth/login", method: "POST", body: { username, password } },
+          { endpoint: "/login", method: "POST", body: { username, password } },
+          { endpoint: "/api/login", method: "POST", body: { username, password } },
+        ]
+      );
 
-    if (!response.ok) {
-      const error = await response.json();
-      throw new Error(error.message || "登录失败");
+      if (!data?.token) {
+        throw new ApiError("INVALID_RESPONSE", "登录响应缺少 token");
+      }
+
+      persistToken(data.token);
+
+      const normalizedUser = normalizeUser(data);
+      if (normalizedUser) {
+        setUser(normalizedUser);
+        saveUserToStorage(normalizedUser);
+      } else {
+        await fetchUser();
+      }
+    } catch (error) {
+      if (error instanceof ApiError) {
+        throw error;
+      }
+      throw new ApiError("LOGIN_FAILED", error instanceof Error ? error.message : "登录失败");
     }
-
-    const data = await response.json();
-    localStorage.setItem("token", data.token);
-    await fetchUser();
   };
 
   const logout = () => {
-    localStorage.removeItem("token");
+    persistToken(null);
+    saveUserToStorage(null);
     setUser(null);
   };
 

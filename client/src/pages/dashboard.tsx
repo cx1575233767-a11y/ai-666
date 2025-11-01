@@ -12,7 +12,6 @@ import {
   Trophy,
   AlertCircle
 } from "lucide-react";
-import { api } from "@/lib/api";
 import { useTranslation } from "react-i18next";
 import {
   Table,
@@ -24,6 +23,7 @@ import {
 } from "@/components/ui/table";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
+import { apiClient } from "@/lib/api-client";
 
 interface PortfolioStats {
   totalAssets: number;
@@ -64,7 +64,23 @@ export default function Dashboard() {
     queryKey: ["/api/v1/portfolio/stats", timeRange],
     queryFn: async () => {
       try {
-        return await api.get<PortfolioStats>("/api/v1/portfolio/stats", { timeRange });
+        const response = await apiClient.tryEndpoints<any>([
+          { endpoint: `/status?timeRange=${timeRange}`, method: "GET" },
+          { endpoint: `/portfolio/stats?timeRange=${timeRange}`, method: "GET", requiresAuth: true },
+          { endpoint: `/api/v1/portfolio/stats?timeRange=${timeRange}`, method: "GET", requiresAuth: true },
+        ]);
+
+        const payload = response?.data || response?.stats || response;
+        return {
+          totalAssets: Number(payload?.totalAssets ?? payload?.total_assets ?? 0),
+          totalProfit: Number(payload?.totalProfit ?? payload?.total_profit ?? 0),
+          profit24h: Number(payload?.profit24h ?? payload?.profit_24h ?? 0),
+          profitPercentage: Number(payload?.profitPercentage ?? payload?.profit_percentage ?? 0),
+          profit24hPercentage: Number(payload?.profit24hPercentage ?? payload?.profit_24h_percentage ?? 0),
+          winRate: Number(payload?.winRate ?? payload?.win_rate ?? 0),
+          maxDrawdown: Number(payload?.maxDrawdown ?? payload?.max_drawdown ?? 0),
+          maxDrawdownPercentage: Number(payload?.maxDrawdownPercentage ?? payload?.max_drawdown_percentage ?? 0),
+        };
       } catch (error) {
         return {
           totalAssets: 0,
@@ -84,8 +100,12 @@ export default function Dashboard() {
     queryKey: ["/api/v1/positions"],
     queryFn: async () => {
       try {
-        const data = await api.get<any>("/api/v1/positions");
-        return Array.isArray(data) ? data : data.positions || [];
+        const data = await apiClient.tryEndpoints<any>([
+          { endpoint: "/positions", method: "GET", requiresAuth: true },
+          { endpoint: "/portfolio/positions", method: "GET", requiresAuth: true },
+          { endpoint: "/api/v1/positions", method: "GET", requiresAuth: true },
+        ]);
+        return Array.isArray(data) ? data : data.positions || data.data || [];
       } catch (error) {
         return [];
       }
@@ -96,8 +116,22 @@ export default function Dashboard() {
     queryKey: ["/api/v1/markets/top"],
     queryFn: async () => {
       try {
-        const data = await api.get<any>("/api/v1/markets/top", { limit: 10 });
-        return Array.isArray(data) ? data : data.markets || [];
+        const data = await apiClient.tryEndpoints<any>([
+          "/markets?limit=10&exchange=okx",
+          "/markets/top?limit=10",
+          "/api/v1/markets/top?limit=10",
+          "/api/markets/top?limit=10",
+        ]);
+
+        const list = Array.isArray(data) ? data : data.markets || data.data || [];
+
+        return list.map((market: any) => ({
+          symbol: market.symbol || market.pair || "",
+          price: Number(market.price ?? market.lastPrice ?? 0),
+          change24h: Number(market.change24h ?? market.change ?? 0),
+          change24hPercentage: Number(market.change24hPercentage ?? market.changePercentage ?? 0),
+          volume24h: Number(market.volume24h ?? market.volume ?? 0),
+        }));
       } catch (error) {
         return [
           { symbol: "BTC/USDT", price: 0, change24h: 0, change24hPercentage: 0, volume24h: 0 },
