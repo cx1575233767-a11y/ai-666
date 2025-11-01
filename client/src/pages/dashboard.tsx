@@ -314,12 +314,12 @@ export default function Dashboard() {
                       maximumFractionDigits: 2,
                     }) : "---"}
                   </div>
-                  <div className={`text-sm ${market.change24hPercentage >= 0 ? "text-green-500" : "text-red-500"}`}>
-                    {market.change24hPercentage >= 0 ? "+" : ""}
-                    {market.change24hPercentage.toFixed(2)}%
+                  <div className={`text-sm ${(market.change24h || 0) >= 0 ? "text-green-500" : "text-red-500"}`}>
+                    {(market.change24h || 0) >= 0 ? "+" : ""}
+                    {((market.change24h || 0) * 100).toFixed(2)}%
                   </div>
                   <div className="text-xs text-muted-foreground mt-1">
-                    {t("dashboard.volume")}: ${(market.volume24h / 1000000).toFixed(1)}M
+                    {t("dashboard.volume")}: ${((market.volume24h || 0) / 1000000).toFixed(1)}M
                   </div>
                 </CardContent>
               </Card>

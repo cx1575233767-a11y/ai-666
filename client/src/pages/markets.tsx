@@ -27,8 +27,8 @@ export default function Markets() {
       const data = await response.json();
       console.log('Symbols API response:', data);
       
-      // API返回 {symbols: ["BTC/USDT", ...]}，需要提取symbols数组
-      const symbolsList = data.symbols || [];
+      // API直接返回数组 ["BTC/USDT", "ETH/USDT", ...]
+      const symbolsList = Array.isArray(data) ? data : (data.symbols || []);
       console.log('Extracted symbols count:', symbolsList.length);
       
       // 转换为Symbol对象数组
