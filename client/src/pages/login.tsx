@@ -11,12 +11,15 @@ import { useToast } from "@/hooks/use-toast";
 import { Loader2 } from "lucide-react";
 import { BrandHero } from "@/components/BrandHero";
 import { buildApiUrl } from "@/lib/config";
+import { SiGoogle } from "react-icons/si";
+import { useTranslation } from "react-i18next";
 
 export default function Login() {
   const [, setLocation] = useLocation();
   const [isLoading, setIsLoading] = useState(false);
   const [rememberMe, setRememberMe] = useState(false);
   const { toast } = useToast();
+  const { t } = useTranslation();
 
   const form = useForm<LoginInput>({
     resolver: zodResolver(loginSchema),
@@ -55,7 +58,7 @@ export default function Login() {
       const result = await response.json();
       console.log('Login successful');
 
-      localStorage.setItem("auth_token", result.token);
+      localStorage.setItem("token", result.token);
       if (result.user) {
         localStorage.setItem("user", JSON.stringify(result.user));
       }
@@ -192,7 +195,29 @@ export default function Login() {
                 {isLoading ? "登录中..." : "登录"}
               </Button>
 
-              <div className="text-center">
+              <div className="relative my-6">
+                <div className="absolute inset-0 flex items-center">
+                  <div className="w-full border-t border-white/10"></div>
+                </div>
+                <div className="relative flex justify-center text-xs uppercase">
+                  <span className="bg-transparent px-2 text-white/40">或</span>
+                </div>
+              </div>
+
+              <div className="grid gap-3">
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="w-full bg-white/5 border-white/10 text-white hover:bg-white/10"
+                  onClick={() => window.location.href = buildApiUrl('/auth/google')}
+                  data-testid="button-oauth-google"
+                >
+                  <SiGoogle className="mr-2 h-4 w-4" />
+                  使用 Google 登录
+                </Button>
+              </div>
+
+              <div className="text-center mt-4">
                 <span className="text-sm text-white/60">没有账号？</span>
                 <button
                   type="button"

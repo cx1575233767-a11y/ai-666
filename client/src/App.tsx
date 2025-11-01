@@ -18,6 +18,7 @@ import Keys from "@/pages/keys";
 import Settings from "@/pages/settings";
 import Login from "@/pages/login";
 import Register from "@/pages/register";
+import AuthCallback from "@/pages/auth-callback";
 import NotFound from "@/pages/not-found";
 import { useEffect, useState } from "react";
 
@@ -82,6 +83,7 @@ function AppRoutes() {
     <Switch>
       <Route path="/login" component={() => <PublicRoute component={Login} />} />
       <Route path="/register" component={() => <PublicRoute component={Register} />} />
+      <Route path="/auth/callback" component={AuthCallback} />
       <Route path="/" component={() => <ProtectedRoute component={Dashboard} />} />
       <Route path="/markets" component={() => <ProtectedRoute component={Markets} />} />
       <Route path="/analysis" component={() => <ProtectedRoute component={Analysis} />} />
@@ -95,7 +97,7 @@ function AppRoutes() {
 
 function AuthenticatedLayout() {
   const [location] = useLocation();
-  const isPublicRoute = location === "/login" || location === "/register";
+  const isPublicRoute = location === "/login" || location === "/register" || location === "/auth/callback";
 
   const style = {
     "--sidebar-width": "16rem",
