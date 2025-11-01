@@ -1,4 +1,4 @@
-import { LayoutDashboard, TrendingUp, Brain, ShoppingCart, Key, Settings, LogOut } from "lucide-react";
+import { LayoutDashboard, TrendingUp, Brain, ShoppingCart, Key, Settings, LogOut, Lock, Sparkles } from "lucide-react";
 import { Link, useLocation } from "wouter";
 import {
   Sidebar,
@@ -13,55 +13,85 @@ import {
 } from "@/components/ui/sidebar";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
+import { useTranslation } from "react-i18next";
+import { useAuth } from "@/contexts/AuthContext";
+import { useState } from "react";
+import { UpgradeDialog } from "./UpgradeDialog";
 
-const mainMenuItems = [
+const getMainMenuItems = (t: any) => [
   {
-    title: "仪表板",
+    title: t("nav.dashboard"),
     url: "/",
     icon: LayoutDashboard,
+    testId: "link-dashboard",
   },
   {
-    title: "市场",
+    title: t("nav.markets"),
     url: "/markets",
     icon: TrendingUp,
+    testId: "link-markets",
   },
   {
-    title: "AI分析",
+    title: t("nav.analysis"),
     url: "/analysis",
     icon: Brain,
+    testId: "link-analysis",
   },
   {
-    title: "订单",
+    title: t("nav.orders"),
     url: "/orders",
     icon: ShoppingCart,
+    testId: "link-orders",
   },
   {
-    title: "API密钥",
+    title: t("nav.strategies"),
+    url: "/strategies",
+    icon: Sparkles,
+    requirePro: true,
+    testId: "link-strategies",
+  },
+  {
+    title: t("nav.apiKeys"),
     url: "/keys",
     icon: Key,
+    testId: "link-apikeys",
   },
 ];
 
-const settingsItems = [
+const getSettingsItems = (t: any) => [
   {
-    title: "设置",
+    title: t("nav.settings"),
     url: "/settings",
     icon: Settings,
+    testId: "link-settings",
   },
 ];
 
 export function AppSidebar() {
   const [location] = useLocation();
   const { toast } = useToast();
+  const { t } = useTranslation();
+  const { user, logout } = useAuth();
+  const [showUpgradeDialog, setShowUpgradeDialog] = useState(false);
+
+  const isPro = user?.membership === "PRO" || user?.membership === "VIP";
+  const mainMenuItems = getMainMenuItems(t);
+  const settingsItems = getSettingsItems(t);
 
   const handleLogout = () => {
-    localStorage.removeItem("auth_token");
-    localStorage.removeItem("user");
+    logout();
     window.location.href = "/login";
     toast({
       title: "已退出登录",
       description: "您已成功退出账户",
     });
+  };
+
+  const handleProItemClick = (e: React.MouseEvent, item: any) => {
+    if (item.requirePro && !isPro) {
+      e.preventDefault();
+      setShowUpgradeDialog(true);
+    }
   };
 
   return (
@@ -75,16 +105,32 @@ export function AppSidebar() {
         </SidebarGroup>
 
         <SidebarGroup>
-          <SidebarGroupLabel>主菜单</SidebarGroupLabel>
+          <SidebarGroupLabel>{t("nav.dashboard")}</SidebarGroupLabel>
           <SidebarGroupContent>
             <SidebarMenu>
               {mainMenuItems.map((item) => (
                 <SidebarMenuItem key={item.title}>
-                  <SidebarMenuButton asChild isActive={location === item.url} data-testid={`link-${item.url.slice(1) || 'dashboard'}`}>
-                    <Link href={item.url}>
-                      <item.icon className="h-4 w-4" />
-                      <span>{item.title}</span>
-                    </Link>
+                  <SidebarMenuButton
+                    asChild={!item.requirePro || isPro}
+                    isActive={location === item.url}
+                    data-testid={item.testId}
+                    onClick={(e) => handleProItemClick(e, item)}
+                  >
+                    {!item.requirePro || isPro ? (
+                      <Link href={item.url}>
+                        <item.icon className="h-4 w-4" />
+                        <span>{item.title}</span>
+                        {item.requirePro && (
+                          <span className="ml-auto text-xs text-primary">PRO</span>
+                        )}
+                      </Link>
+                    ) : (
+                      <div className="flex items-center w-full">
+                        <item.icon className="h-4 w-4" />
+                        <span>{item.title}</span>
+                        <Lock className="h-3 w-3 ml-auto text-muted-foreground" />
+                      </div>
+                    )}
                   </SidebarMenuButton>
                 </SidebarMenuItem>
               ))}
@@ -93,12 +139,12 @@ export function AppSidebar() {
         </SidebarGroup>
 
         <SidebarGroup>
-          <SidebarGroupLabel>其他</SidebarGroupLabel>
+          <SidebarGroupLabel>{t("nav.settings")}</SidebarGroupLabel>
           <SidebarGroupContent>
             <SidebarMenu>
               {settingsItems.map((item) => (
                 <SidebarMenuItem key={item.title}>
-                  <SidebarMenuButton asChild isActive={location === item.url} data-testid="link-settings">
+                  <SidebarMenuButton asChild isActive={location === item.url} data-testid={item.testId}>
                     <Link href={item.url}>
                       <item.icon className="h-4 w-4" />
                       <span>{item.title}</span>
@@ -119,9 +165,11 @@ export function AppSidebar() {
           data-testid="button-logout"
         >
           <LogOut className="h-4 w-4 mr-2" />
-          退出登录
+          {t("nav.logout")}
         </Button>
       </SidebarFooter>
+
+      <UpgradeDialog open={showUpgradeDialog} onOpenChange={setShowUpgradeDialog} />
     </Sidebar>
   );
 }

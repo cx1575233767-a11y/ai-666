@@ -1,0 +1,132 @@
+Goal
+Upgrade the existing frontend into a pro, finance-grade app with:
+1) K-line (TradingView Lightweight Charts) with overlays & AI signal markers
+2) Dashboard switched to "User Profit & Portfolio" view with coin selector
+3) Analysis page uses dropdowns (exchange/symbol/timeframe), not free text
+4) AI Analysis & History gated by membership (PRO+)
+5) New “AI Strategy” page (view saved strategies, details, run on symbol)
+6) OAuth login buttons (Google, QQ) + fallback email/password
+7) Multi-language: zh-CN default, zh-TW/en switcher persists
+8) Polished UX (loading, empty state, toasts), no crashes on bad data
+Keep all existing good code; add/extend features below.
+
+Tech/Env
+- React + Vite (or Next) + Tailwind + shadcn/ui
+- Charts: TradingView Lightweight Charts
+- State/query: react-query
+- i18n: next-i18next or i18next (client init)
+- Env: 
+  NEXT_PUBLIC_API_BASE_URL=<backend public url>
+  NEXT_PUBLIC_WS_URL=<wss backend url> (optional, for live updates)
+
+————————————
+1) Global nav & routes
+Add/confirm routes:
+- /dashboard       (user P&L, portfolio, coin picker)
+- /markets         (market list OK)
+- /analysis        (AI analysis form + result panel)
+- /analysis/history   (table of past analyses; PRO+)
+- /strategies      (list saved strategies; view & run; PRO+)
+- /orders          (existing)
+- /apikeys         (existing)
+- /settings        (profile, security, language)
+- /auth/callback   (OAuth callback landing, reads JWT cookie -> redirect)
+
+Left sidebar items（中文）：
+仪表盘、市场、分析、订单、AI策略（PRO）、API密钥、设置
+当用户 membership!=PRO 时，AI策略 & 历史分析菜单项显示 🔒 并点击弹出升级弹窗。
+
+————————————
+2) 登录页：加 OAuth
+- 在登录卡片上方增加两颗按钮：
+  [使用 Google 登录]、[使用 QQ 登录]
+- 点击后打开：`${API_BASE}/auth/google/start`、`${API_BASE}/auth/qq/start`
+- OAuth 成功后，后端在回调设置 HttpOnly JWT cookie；前端在 /auth/callback 读取 /api/user 获取用户与 membership，写入全局 store。
+- 邮箱/密码登录保留作为备选；所有错误中文 Toast；Loading/禁用状态齐全。
+- 语言切换器放右上角，默认 zh-CN，可切 zh-TW/en。
+
+————————————
+3) 仪表盘（用户收益视图）
+- 顶部：总资产、总收益（累计/24h）、胜率、最大回撤（空值时显示 —）
+- 中部：币种选择器（多选：BTC/USDT, ETH/USDT, BNB/USDT, SOL/USDT, XRP/USDT, DOGE/USDT, ADA/USDT, TRX/USDT, TON/USDT, AVAX/USDT）
+- 右侧：迷你持仓/订单摘要（未登录或无数据显示 EmptyState）
+- 下方：每个选中币种显示 小卡片（价格、±24h、成交量、迷你 sparkline）
+  数据源：
+  - GET /api/portfolio/overview
+  - GET /api/markets/top
+  - GET /api/pnl?range=7d|30d（用于折线/面积图）
+- 容错：任何接口异常，显示空状态，不崩。
+
+————————————
+4) K 线图页面（可合并到 /analysis 右侧，或单页 /charts/:symbol）
+- 组件：Lightweight Charts
+- 顶部控制条：交易所下拉、交易对下拉、周期 Segmented（1m/5m/15m/1h/4h/1d）、刷新/自动刷新开关
+- 覆盖：EMA20/50/200、VWAP；副图：MACD(12,26,9)、RSI(14)、ATR(14)
+- 标注：显示 AI 信号（BUY/SELL/HOLD）为标记点，显示 trailing stop 调整（虚线）
+- 数据：
+  - GET /api/ohlcv?exchange=okx|gate&symbol=BTC/USDT&timeframe=1h&limit=500
+  - 可选 WS /ws/ohlcv 推1m增量
+- 统一数据适配器：把 {timestamp, open, high, low, close, volume} 转为 series 格式。
+- 任何数组异常：用空数组渲染图，Toast 提示且不中断 UI。
+
+————————————
+5) 分析页 /analysis（表单+结果双栏）
+左栏 表单（不允许自由输入）：
+- 交易所（OKX/Gate）、交易对（下拉从 /api/symbols）、周期（1m..1d）
+- [开始分析] 按钮（需 PRO 才可用；非 PRO 点击弹升级）
+右栏 结果：
+- 顶部 显示模型动作：BUY/SELL/HOLD + 置信度%
+- 建议：
+  - 止损：价格 / ATRx
+  - 目标：TP1/TP2/TP3
+  - 追踪止盈：ATR×N / 或百分比；动态展示
+- AI 理由（中文），可展开收起
+- “发送到下单”按钮：将建议参数带入 /orders 页面（仅 UI 传参）
+
+————————————
+6) 历史分析 /analysis/history（PRO+）
+- 表格列：时间、交易所、交易对、周期、动作、置信度、查看详情
+- 点击行弹出侧边详情（包含当时指标摘要、AI 原文理由、系统版本）
+- API：GET /api/analysis/history?symbol=&exchange=&timeframe=&limit=50
+
+————————————
+7) AI 策略 /strategies（PRO+）
+- 列表：策略名、风格（趋势/震荡/突破）、状态（启用/停用）、最近收益、回测占位（可后补）
+- 详情页：规则摘要（由后端生成的“可读规则”），支持“在当前交易对上运行一次”（调用 /api/analysis?strategy_id=）
+- 仅展示（不做实盘自动化），以免误触下单。实盘入口单独页（VIP 再说）。
+
+————————————
+8) 会员与权限
+- 角色：FREE / PRO / VIP
+- 权限矩阵：
+  - FREE：K线 + 市场 + 仪表盘基础；分析按钮禁用但可看到灰色表单
+  - PRO：+ AI 分析、历史分析、AI 策略页面
+  - VIP：+ 自动交易页（可后续添加）
+- 前端统一从 /api/user 读取 membership；如果不是 PRO，在按钮处显示 🔒 并弹“升级会员”弹窗（跳到 /settings/billing 或外链支付页）
+
+————————————
+9) 其他 UX
+- 所有请求：loading skeleton、空状态卡片、错误 toast（中文）
+- 表单校验：下拉必选；禁用状态时按钮不响应
+- i18n：默认 zh-CN，提供 zh-TW / en 三语；语言记在 localStorage
+
+————————————
+10) 接口契约（前端只按此消费）
+- GET /api/ohlcv?exchange=&symbol=&timeframe=&limit=
+  -> [{ time: ts_sec, open, high, low, close, volume }]
+- GET /api/analysis?exchange=&symbol=&timeframe=
+  -> {
+       action: "BUY"|"SELL"|"HOLD",
+       confidence: number,               // 0-100
+       sl: number | {type:"atr",mult:number},
+       tp: { tp1?:number, tp2?:number, tp3?:number },
+       trailing?: { type:"atr"|"percent", mult?:number, percent?:number },
+       reason_zh: string,
+       indicators: {... summary ...},
+       timestamp: number
+     }
+- GET /api/analysis/history?... -> { items: [...same shape...], next?:string }
+- GET /api/portfolio/overview -> { total_value, total_pnl, win_rate, max_drawdown, positions:[...] }
+- GET /api/markets/top -> [{symbol, price, change24h, volume24h}]
+- GET /api/symbols?exchange= -> ["BTC/USDT", ...]
+- GET /api/user -> { id, email, membership: "FREE"|"PRO"|"VIP" }

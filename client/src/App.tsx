@@ -7,6 +7,8 @@ import { SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
 import { AppSidebar } from "@/components/app-sidebar";
 import { Button } from "@/components/ui/button";
 import { Moon, Sun } from "lucide-react";
+import { AuthProvider } from "@/contexts/AuthContext";
+import { LanguageSwitcher } from "@/components/LanguageSwitcher";
 
 import Dashboard from "@/pages/dashboard";
 import Markets from "@/pages/markets";
@@ -56,7 +58,7 @@ function ThemeToggle() {
 
 function ProtectedRoute({ component: Component }: { component: () => JSX.Element }) {
   const [location] = useLocation();
-  const token = localStorage.getItem("auth_token");
+  const token = localStorage.getItem("token");
 
   if (!token) {
     return <Redirect to="/login" />;
@@ -66,7 +68,7 @@ function ProtectedRoute({ component: Component }: { component: () => JSX.Element
 }
 
 function PublicRoute({ component: Component }: { component: () => JSX.Element }) {
-  const token = localStorage.getItem("auth_token");
+  const token = localStorage.getItem("token");
 
   if (token) {
     return <Redirect to="/" />;
@@ -111,7 +113,10 @@ function AuthenticatedLayout() {
         <div className="flex flex-col flex-1">
           <header className="flex items-center justify-between p-4 border-b">
             <SidebarTrigger data-testid="button-sidebar-toggle" />
-            <ThemeToggle />
+            <div className="flex items-center gap-2">
+              <LanguageSwitcher />
+              <ThemeToggle />
+            </div>
           </header>
           <main className="flex-1 overflow-auto p-6">
             <AppRoutes />
@@ -125,10 +130,12 @@ function AuthenticatedLayout() {
 export default function App() {
   return (
     <QueryClientProvider client={queryClient}>
-      <TooltipProvider>
-        <AuthenticatedLayout />
-        <Toaster />
-      </TooltipProvider>
+      <AuthProvider>
+        <TooltipProvider>
+          <AuthenticatedLayout />
+          <Toaster />
+        </TooltipProvider>
+      </AuthProvider>
     </QueryClientProvider>
   );
 }
