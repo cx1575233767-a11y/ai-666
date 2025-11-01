@@ -4,9 +4,11 @@ import { Switch } from "@/components/ui/switch";
 import { Settings as SettingsIcon, Moon, Sun } from "lucide-react";
 import { useState, useEffect } from "react";
 import { config } from "@/lib/config";
+import { api } from "@/lib/api";
 
 export default function Settings() {
   const [isDark, setIsDark] = useState(false);
+  const [apiStatus, setApiStatus] = useState<"unknown" | "online" | "offline">("unknown");
 
   useEffect(() => {
     const dark = document.documentElement.classList.contains("dark");
@@ -31,6 +33,38 @@ export default function Settings() {
       document.documentElement.classList.add("dark");
       setIsDark(true);
     }
+  }, []);
+
+  useEffect(() => {
+    let isMounted = true;
+
+    const fetchStatus = async () => {
+      try {
+        const result = await api.get<any>("/api/status", {
+          fallbackEndpoints: ["/api/v1/status"],
+        });
+
+        if (!isMounted) return;
+
+        const statusValue = (result?.status || result)?.toString().toLowerCase();
+        if (["ok", "online", "healthy", "success"].includes(statusValue)) {
+          setApiStatus("online");
+        } else {
+          setApiStatus("offline");
+        }
+      } catch (error) {
+        if (!isMounted) return;
+        setApiStatus("offline");
+      }
+    };
+
+    fetchStatus();
+    const timer = window.setInterval(fetchStatus, 60000);
+
+    return () => {
+      isMounted = false;
+      window.clearInterval(timer);
+    };
   }, []);
 
   return (
@@ -89,6 +123,20 @@ export default function Settings() {
             <span className="text-muted-foreground">后端API</span>
             <span className="font-mono text-xs">
               {config.api.baseUrl || '已连接'}
+            </span>
+          </div>
+          <div className="flex justify-between text-sm">
+            <span className="text-muted-foreground">服务状态</span>
+            <span
+              className={`font-medium ${
+                apiStatus === "online"
+                  ? "text-green-500"
+                  : apiStatus === "offline"
+                    ? "text-red-500"
+                    : "text-muted-foreground"
+              }`}
+            >
+              {apiStatus === "online" ? "在线" : apiStatus === "offline" ? "离线" : "检测中..."}
             </span>
           </div>
         </CardContent>

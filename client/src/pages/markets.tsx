@@ -4,7 +4,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Search } from "lucide-react";
-import { buildApiUrl } from "@/lib/config";
+import { api, ApiException } from "@/lib/api";
 import type { Symbol } from "@shared/schema";
 
 export default function Markets() {
@@ -13,30 +13,33 @@ export default function Markets() {
   const { data: symbols = [], isLoading, error } = useQuery<Symbol[]>({
     queryKey: ["/api/symbols"],
     queryFn: async () => {
-      const url = buildApiUrl('/api/symbols?exchange=okx');
-      console.log('Fetching symbols from:', url);
-      
-      const response = await fetch(url);
-      console.log('Symbols response status:', response.status);
-      
-      if (!response.ok) {
-        console.error('Failed to fetch symbols, status:', response.status);
-        throw new Error("Failed to fetch symbols");
+      try {
+        const data = await api.get<any>("/api/markets/okx", {
+          params: { limit: 200 },
+          fallbackEndpoints: ["/api/v1/markets/top"],
+        });
+
+        const symbolsList = Array.isArray(data)
+          ? data
+          : data.symbols || data.markets || [];
+
+        return symbolsList.map((symbol: string | Symbol) => {
+          if (typeof symbol === "string") {
+            return {
+              symbol,
+              baseAsset: symbol.split("/")[0],
+              quoteAsset: symbol.split("/")[1],
+            };
+          }
+
+          return symbol;
+        });
+      } catch (error) {
+        if (error instanceof ApiException) {
+          throw new Error(error.message || "加载交易对失败");
+        }
+        throw error;
       }
-      
-      const data = await response.json();
-      console.log('Symbols API response:', data);
-      
-      // API直接返回数组 ["BTC/USDT", "ETH/USDT", ...]
-      const symbolsList = Array.isArray(data) ? data : (data.symbols || []);
-      console.log('Extracted symbols count:', symbolsList.length);
-      
-      // 转换为Symbol对象数组
-      return symbolsList.map((symbol: string) => ({
-        symbol,
-        baseAsset: symbol.split('/')[0],
-        quoteAsset: symbol.split('/')[1],
-      }));
     },
   });
 

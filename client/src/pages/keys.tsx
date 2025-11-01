@@ -4,7 +4,7 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { insertExchangeKeySchema, type InsertExchangeKey, type ExchangeKey } from "@shared/schema";
 import { queryClient } from "@/lib/queryClient";
-import { buildApiUrl } from "@/lib/config";
+import { api, ApiException } from "@/lib/api";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
@@ -24,14 +24,17 @@ export default function Keys() {
   const { data: keys, isLoading } = useQuery<ExchangeKey[]>({
     queryKey: ["/api/exchange-keys"],
     queryFn: async () => {
-      const token = localStorage.getItem("token");
-      if (!token) throw new Error("请先登录");
-
-      const response = await fetch(buildApiUrl('/api/exchange-keys'), {
-        headers: { "Authorization": `Bearer ${token}` },
-      });
-      if (!response.ok) throw new Error("Failed to fetch keys");
-      return response.json();
+      try {
+        const data = await api.get<any>("/api/exchange-keys", {
+          fallbackEndpoints: ["/api/v1/exchange-keys"],
+        });
+        return Array.isArray(data) ? data : data.keys || [];
+      } catch (error) {
+        if (error instanceof ApiException && error.status === 401) {
+          throw new Error("请先登录");
+        }
+        throw error;
+      }
     },
   });
 
@@ -47,24 +50,20 @@ export default function Keys() {
 
   const addKeyMutation = useMutation({
     mutationFn: async (data: InsertExchangeKey) => {
-      const token = localStorage.getItem("token");
-      if (!token) throw new Error("请先登录");
-
-      const response = await fetch(buildApiUrl('/api/exchange-keys'), {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "Authorization": `Bearer ${token}`,
-        },
-        body: JSON.stringify(data),
-      });
-
-      if (!response.ok) {
-        const error = await response.json();
-        throw new Error(error.message || "添加密钥失败");
+      try {
+        return await api.post(
+          "/api/exchange-keys",
+          data,
+          {
+            fallbackEndpoints: ["/api/v1/exchange-keys"],
+          }
+        );
+      } catch (error) {
+        if (error instanceof ApiException) {
+          throw new Error(error.message || "添加密钥失败");
+        }
+        throw error;
       }
-
-      return response.json();
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/exchange-keys"] });
@@ -86,16 +85,16 @@ export default function Keys() {
 
   const deleteKeyMutation = useMutation({
     mutationFn: async (id: string) => {
-      const token = localStorage.getItem("token");
-      if (!token) throw new Error("请先登录");
-
-      const response = await fetch(buildApiUrl(`/api/exchange-keys/${id}`), {
-        method: "DELETE",
-        headers: { "Authorization": `Bearer ${token}` },
-      });
-
-      if (!response.ok) throw new Error("Failed to delete key");
-      return response.json();
+      try {
+        return await api.delete(`/api/exchange-keys/${id}`, {
+          fallbackEndpoints: [`/api/v1/exchange-keys/${id}`],
+        });
+      } catch (error) {
+        if (error instanceof ApiException) {
+          throw new Error(error.message || "删除失败");
+        }
+        throw error;
+      }
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/exchange-keys"] });

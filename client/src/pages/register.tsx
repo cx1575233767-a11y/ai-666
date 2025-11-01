@@ -9,12 +9,15 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "
 import { useToast } from "@/hooks/use-toast";
 import { Loader2 } from "lucide-react";
 import { BrandHero } from "@/components/BrandHero";
-import { buildApiUrl } from "@/lib/config";
+import { api, ApiException } from "@/lib/api";
+import { setAuthToken, setStoredUser } from "@/lib/auth-storage";
+import { useAuth } from "@/contexts/AuthContext";
 
 export default function Register() {
   const [, setLocation] = useLocation();
   const [isLoading, setIsLoading] = useState(false);
   const { toast } = useToast();
+  const { refreshUser } = useAuth();
 
   const form = useForm<RegisterInput>({
     resolver: zodResolver(registerSchema),
@@ -27,36 +30,25 @@ export default function Register() {
   const onSubmit = async (data: RegisterInput) => {
     setIsLoading(true);
     try {
-      const url = buildApiUrl('/api/register');
-      console.log('Registering user to:', url);
-      
-      const response = await fetch(url, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(data),
-      });
-
-      console.log('Register response status:', response.status);
-
-      if (!response.ok) {
-        let errorMessage = "注册失败";
-        try {
-          const result = await response.json();
-          errorMessage = result.message || errorMessage;
-          console.error('Register failed:', result);
-        } catch {
-          errorMessage = `服务器错误 (${response.status})`;
+      const result = await api.post<{ token: string; user?: any }>(
+        "/api/register",
+        data,
+        {
+          skipAuth: true,
+          fallbackEndpoints: ["/api/v1/register"],
         }
-        throw new Error(errorMessage);
+      );
+
+      if (!result.token) {
+        throw new Error("注册失败：后端未返回 token");
       }
 
-      const result = await response.json();
-      console.log('Register successful');
-
-      localStorage.setItem("token", result.token);
+      setAuthToken(result.token);
       if (result.user) {
-        localStorage.setItem("user", JSON.stringify(result.user));
+        setStoredUser(result.user);
       }
+
+      await refreshUser();
 
       toast({
         title: "注册成功",
@@ -67,13 +59,14 @@ export default function Register() {
         window.location.href = "/";
       }, 500);
     } catch (error) {
-      console.error('Registration error:', error);
-      
       let errorTitle = "注册失败";
       let errorDescription = "请稍后重试";
       
       if (error instanceof Error) {
-        if (error.message.includes('API URL not configured')) {
+        if (error instanceof ApiException) {
+          errorTitle = "注册失败";
+          errorDescription = error.message || "请稍后重试";
+        } else if (error.message.includes('API URL not configured')) {
           errorTitle = "配置错误";
           errorDescription = "后端API地址未配置，请联系管理员";
         } else if (error.message.includes('already exists') || error.message.includes('已存在')) {

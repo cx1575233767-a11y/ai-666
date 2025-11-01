@@ -31,8 +31,8 @@ Client (React + TypeScript)
 ### 后端（外部服务）
 ```
 External Backend API
-├── URL: https://642479cd-5595-471e-afc7-b1bb7f3317f6-00-1sh03m1merkx.janeway.replit.dev
-├── WebSocket: wss://...replit.dev/ws
+├── URL: https://site-coinpilot-houduan-sbswblkr6mj8.code.run
+├── WebSocket: wss://site-coinpilot-houduan-sbswblkr6mj8.code.run/ws
 ├── Authentication: JWT Token
 ├── Database: PostgreSQL (外部管理)
 └── Business Logic: (外部管理)
@@ -97,10 +97,10 @@ External Backend API
 
 ```bash
 # 外部后端API地址
-VITE_API_URL=https://642479cd-5595-471e-afc7-b1bb7f3317f6-00-1sh03m1merkx.janeway.replit.dev
+VITE_API_BASE_URL=https://site-coinpilot-houduan-sbswblkr6mj8.code.run
 
 # WebSocket地址
-VITE_WS_URL=wss://642479cd-5595-471e-afc7-b1bb7f3317f6-00-1sh03m1merkx.janeway.replit.dev/ws
+VITE_WS_URL=wss://site-coinpilot-houduan-sbswblkr6mj8.code.run/ws
 ```
 
 ## 部署说明

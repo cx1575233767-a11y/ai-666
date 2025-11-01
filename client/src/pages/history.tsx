@@ -63,7 +63,7 @@ export default function History() {
   const [selectedRecord, setSelectedRecord] = useState<AnalysisRecord | null>(null);
 
   const { data: records = [], isLoading, error, refetch } = useQuery<AnalysisRecord[]>({
-    queryKey: ["/api/v1/analysis/history", exchange, symbol, timeframe],
+    queryKey: ["/api/analyze/history", exchange, symbol, timeframe],
     queryFn: async () => {
       const params: any = {};
       if (exchange !== "all") params.exchange = exchange;
@@ -71,7 +71,10 @@ export default function History() {
       if (timeframe !== "all") params.timeframe = timeframe;
       
       try {
-        const data = await api.get<any>("/api/v1/analysis/history", params);
+        const data = await api.get<any>("/api/analyze/history", {
+          params,
+          fallbackEndpoints: ["/api/v1/analysis/history"],
+        });
         return Array.isArray(data) ? data : data.records || [];
       } catch (error) {
         return [];

@@ -9,8 +9,8 @@
 在Replit Secrets中添加以下环境变量（点击左侧工具栏的🔒图标）：
 
 ```
-VITE_API_URL=https://642479cd-5595-471e-afc7-b1bb7f3317f6-00-1sh03m1merkx.janeway.replit.dev
-VITE_WS_URL=wss://642479cd-5595-471e-afc7-b1bb7f3317f6-00-1sh03m1merkx.janeway.replit.dev/ws
+VITE_API_BASE_URL=https://site-coinpilot-houduan-sbswblkr6mj8.code.run
+VITE_WS_URL=wss://site-coinpilot-houduan-sbswblkr6mj8.code.run/ws
 ```
 
 **或者**，复制 `.env.example` 为 `.env` 并填入配置：
@@ -58,8 +58,8 @@ npm run dev
 
 应用已配置连接到以下后端服务：
 
-- **API基础地址**: `https://642479cd-5595-471e-afc7-b1bb7f3317f6-00-1sh03m1merkx.janeway.replit.dev`
-- **WebSocket**: `wss://642479cd-5595-471e-afc7-b1bb7f3317f6-00-1sh03m1merkx.janeway.replit.dev/ws`
+- **API基础地址**: `https://site-coinpilot-houduan-sbswblkr6mj8.code.run`
+- **WebSocket**: `wss://site-coinpilot-houduan-sbswblkr6mj8.code.run/ws`
 
 支持的API端点：
 - `GET /api/markets/top` - 获取TOP市场数据
@@ -164,7 +164,7 @@ npm run build
 ```
 
 ### 环境变量
-- `VITE_API_URL`: 后端API基础地址
+- `VITE_API_BASE_URL`: 后端API基础地址
 - `VITE_WS_URL`: WebSocket连接地址
 
 ### 代码规范
