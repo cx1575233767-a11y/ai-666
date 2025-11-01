@@ -29,7 +29,8 @@
     "welcome": "欢迎加入！"
   },
   "dashboard": {
-    "title": "仪表盘",
+    "title": "资产概览",
+    "subtitle": "查看您的交易收益和持仓情况",
     "totalAssets": "总资产",
     "totalProfit": "总收益",
     "cumulative": "累计",
@@ -37,9 +38,16 @@
     "winRate": "胜率",
     "maxDrawdown": "最大回撤",
     "selectCoins": "选择币种",
-    "positions": "持仓",
+    "positions": "持仓摘要",
     "recentOrders": "最近订单",
     "noData": "暂无数据",
+    "noPositions": "暂无持仓",
+    "noPositionsDesc": "您目前没有任何持仓",
+    "symbol": "交易对",
+    "amount": "数量",
+    "avgPrice": "均价",
+    "currentPrice": "现价",
+    "profit": "盈亏",
     "price": "价格",
     "change24h": "24小时涨跌",
     "volume24h": "24小时成交量"
