@@ -64,7 +64,7 @@ interface Strategy {
 export default function Strategies() {
   const { t } = useTranslation();
   const { toast } = useToast();
-  const { user } = useAuth();
+  const { user, hasProAccess, isOwner } = useAuth();
   const [, setLocation] = useLocation();
   const [showCreateDialog, setShowCreateDialog] = useState(false);
   const [formData, setFormData] = useState({
@@ -89,7 +89,7 @@ export default function Strategies() {
         return [];
       }
     },
-    enabled: !!user && (user as any).plan !== "FREE",
+    enabled: !!user && hasProAccess,
   });
 
   const createMutation = useMutation({
@@ -151,7 +151,7 @@ export default function Strategies() {
     },
   });
 
-  if (!user || (user as any).plan === "FREE") {
+  if (!user || (!hasProAccess && !isOwner)) {
     return <MembershipWall />;
   }
 

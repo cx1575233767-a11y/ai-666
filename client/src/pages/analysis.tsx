@@ -39,7 +39,7 @@ interface AnalysisResult {
 export default function Analysis() {
   const { t } = useTranslation();
   const { toast } = useToast();
-  const { user } = useAuth();
+  const { user, hasProAccess, isOwner } = useAuth();
   const [exchange, setExchange] = useState("OKX");
   const [symbol, setSymbol] = useState("BTC/USDT");
   const [timeframe, setTimeframe] = useState("1h");
@@ -59,7 +59,9 @@ export default function Analysis() {
     },
     onError: (error: ApiException) => {
       if (error.code === "PRO_REQUIRED") {
-        setShowProWall(true);
+        if (!isOwner) {
+          setShowProWall(true);
+        }
       } else {
         toast({
           variant: "destructive",
@@ -80,15 +82,17 @@ export default function Analysis() {
       return;
     }
 
-    if (user.membership === "FREE") {
-      setShowProWall(true);
+    if (!hasProAccess) {
+      if (!isOwner) {
+        setShowProWall(true);
+      }
       return;
     }
 
     analysisMutation.mutate({ exchange, symbol, timeframe, lookback });
   };
 
-  if (showProWall) {
+  if (showProWall && !isOwner) {
     return <MembershipWall />;
   }
 

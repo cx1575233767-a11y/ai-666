@@ -16,13 +16,28 @@ interface AuthContextType {
   login: (username: string, password: string) => Promise<void>;
   logout: () => void;
   refreshUser: () => Promise<void>;
+  isOwner: boolean;
+  hasProAccess: boolean;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
+function isUserInOwnerWhitelist(email: string | undefined): boolean {
+  if (!email) return false;
+  
+  const ownerEmails = import.meta.env.VITE_OWNER_EMAILS;
+  if (!ownerEmails) return false;
+  
+  const whitelist = ownerEmails.split(',').map((e: string) => e.trim().toLowerCase());
+  return whitelist.includes(email.toLowerCase());
+}
+
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  
+  const isOwner = isUserInOwnerWhitelist(user?.email);
+  const hasProAccess = isOwner || user?.membership === "PRO" || user?.membership === "VIP";
 
   const fetchUser = async () => {
     const token = localStorage.getItem("token");
@@ -90,7 +105,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   return (
-    <AuthContext.Provider value={{ user, isLoading, login, logout, refreshUser }}>
+    <AuthContext.Provider value={{ user, isLoading, login, logout, refreshUser, isOwner, hasProAccess }}>
       {children}
     </AuthContext.Provider>
   );
@@ -105,6 +120,6 @@ export function useAuth() {
 }
 
 export function useRequirePro() {
-  const { user } = useAuth();
-  return user?.membership === "PRO" || user?.membership === "VIP";
+  const { hasProAccess } = useAuth();
+  return hasProAccess;
 }

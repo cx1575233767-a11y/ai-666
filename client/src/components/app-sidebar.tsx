@@ -77,10 +77,9 @@ export function AppSidebar() {
   const [location] = useLocation();
   const { toast } = useToast();
   const { t } = useTranslation();
-  const { user, logout } = useAuth();
+  const { user, logout, hasProAccess, isOwner } = useAuth();
   const [showUpgradeDialog, setShowUpgradeDialog] = useState(false);
 
-  const isPro = user?.membership === "PRO" || user?.membership === "VIP";
   const mainMenuItems = getMainMenuItems(t);
   const settingsItems = getSettingsItems(t);
 
@@ -94,9 +93,11 @@ export function AppSidebar() {
   };
 
   const handleProItemClick = (e: React.MouseEvent, item: any) => {
-    if (item.requirePro && !isPro) {
+    if (item.requirePro && !hasProAccess) {
       e.preventDefault();
-      setShowUpgradeDialog(true);
+      if (!isOwner) {
+        setShowUpgradeDialog(true);
+      }
     }
   };
 
@@ -117,16 +118,16 @@ export function AppSidebar() {
               {mainMenuItems.map((item) => (
                 <SidebarMenuItem key={item.title}>
                   <SidebarMenuButton
-                    asChild={!item.requirePro || isPro}
+                    asChild={!item.requirePro || hasProAccess}
                     isActive={location === item.url}
                     data-testid={item.testId}
                     onClick={(e) => handleProItemClick(e, item)}
                   >
-                    {!item.requirePro || isPro ? (
+                    {!item.requirePro || hasProAccess ? (
                       <Link href={item.url}>
                         <item.icon className="h-4 w-4" />
                         <span>{item.title}</span>
-                        {item.requirePro && (
+                        {item.requirePro && !isOwner && (
                           <span className="ml-auto text-xs text-primary">PRO</span>
                         )}
                       </Link>
