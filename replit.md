@@ -10,6 +10,9 @@
 - **状态管理**: TanStack Query (React Query)
 - **表单**: React Hook Form + Zod
 - **构建工具**: Vite
+- **图表**: TradingView Lightweight Charts
+- **国际化**: i18next + react-i18next
+- **认证**: JWT Token + OAuth 2.0
 
 ## 后端API配置
 - **生产环境API**: https://642479cd-5595-471e-afc7-b1bb7f3317f6-00-1sh03m1merkx.janeway.replit.dev
@@ -17,34 +20,48 @@
 - **认证方式**: JWT Token (存储在localStorage)
 
 ## 功能模块
-1. **用户认证** (`/login`, `/register`)
+1. **用户认证** (`/login`, `/register`, `/auth/callback`)
    - 用户注册和登录
-   - JWT Token管理
+   - OAuth登录（Google、QQ）
+   - JWT Token管理（存储在localStorage）
+   - 安全的token处理（callback页面使用history.replaceState防止泄露）
 
-2. **仪表板** (`/`)
-   - 显示TOP 10市场数据
-   - 实时价格和24h涨跌幅
+2. **仪表板** (`/`) - ✨ 新设计
+   - 用户收益视图：总资产、总收益、胜率、最大回撤
+   - 币种选择器（USDT/BTC/ETH）
+   - 持仓摘要表格（交易对/数量/均价/现价/盈亏）
+   - 空状态处理
 
 3. **市场列表** (`/markets`)
    - 浏览所有可交易的加密货币对
    - 搜索功能
 
-4. **AI分析** (`/analysis`)
+4. **AI分析** (`/analysis`) - 🔒 PRO会员
    - 基于机器学习的市场趋势分析
    - 显示买入/卖出/持有信号
    - 置信度和分析理由
+   - TradingView K线图集成
 
-5. **订单管理** (`/orders`)
+5. **历史分析** (`/analysis/history`) - 🔒 PRO会员
+   - 查看历史分析记录
+   - 分析详情查看
+
+6. **AI策略** (`/strategies`) - 🔒 PRO会员
+   - 预设AI交易策略
+   - 策略详情和运行
+
+7. **订单管理** (`/orders`)
    - 查看订单列表
    - 创建新订单
    - 订单状态跟踪
 
-6. **API密钥管理** (`/keys`)
+8. **API密钥管理** (`/keys`)
    - 添加交易所API密钥
    - 管理和删除密钥
 
-7. **设置** (`/settings`)
+9. **设置** (`/settings`)
    - 深色/浅色主题切换
+   - 语言切换（中文简体/繁体/English）
    - 应用信息
 
 ## 环境变量配置
@@ -59,22 +76,35 @@
 client/
 ├── src/
 │   ├── components/
-│   │   ├── ui/          # Shadcn UI组件
-│   │   └── app-sidebar.tsx  # 侧边栏导航
+│   │   ├── ui/                # Shadcn UI组件
+│   │   ├── app-sidebar.tsx    # 侧边栏导航（i18n支持）
+│   │   ├── TradingViewChart.tsx  # K线图组件
+│   │   ├── UpgradeDialog.tsx  # 会员升级弹窗
+│   │   ├── LanguageSwitcher.tsx  # 语言切换器
+│   │   └── BrandHero.tsx      # 登录页品牌展示
 │   ├── pages/
-│   │   ├── dashboard.tsx    # 仪表板
-│   │   ├── markets.tsx      # 市场列表
-│   │   ├── analysis.tsx     # AI分析
-│   │   ├── orders.tsx       # 订单管理
-│   │   ├── keys.tsx         # API密钥
-│   │   ├── settings.tsx     # 设置
-│   │   ├── login.tsx        # 登录
-│   │   └── register.tsx     # 注册
+│   │   ├── dashboard.tsx      # 仪表板（用户收益视图）
+│   │   ├── markets.tsx        # 市场列表
+│   │   ├── analysis.tsx       # AI分析
+│   │   ├── orders.tsx         # 订单管理
+│   │   ├── keys.tsx           # API密钥
+│   │   ├── settings.tsx       # 设置
+│   │   ├── login.tsx          # 登录（OAuth支持）
+│   │   ├── register.tsx       # 注册
+│   │   └── auth-callback.tsx  # OAuth回调
+│   ├── contexts/
+│   │   └── AuthContext.tsx    # 认证和会员权限上下文
+│   ├── i18n/
+│   │   ├── config.ts          # i18next配置
+│   │   └── locales/           # 翻译文件
+│   │       ├── zh-CN.json
+│   │       ├── zh-TW.json
+│   │       └── en.json
 │   ├── lib/
-│   │   └── queryClient.ts   # React Query配置
-│   └── App.tsx              # 主应用组件
+│   │   └── queryClient.ts     # React Query配置
+│   └── App.tsx                # 主应用组件
 shared/
-└── schema.ts               # 共享数据模型和验证
+└── schema.ts                  # 共享数据模型和验证
 ```
 
 ## 开发说明
@@ -96,6 +126,16 @@ shared/
 - **详细文档**: 参见ARCHITECTURE.md了解设计决策
 
 ## 最近更改
+- 2025-11-01: ✅ 综合升级项目进行中（6/12任务完成，50%进度）
+  - **已完成**: i18n多语言、会员系统、OAuth登录、Dashboard重构、K线图组件
+  - **进行中**: 分析页面重构、历史分析页面、AI策略页面、UX完善、综合测试
+  - **核心功能**:
+    * 多语言系统（zh-CN/zh-TW/en）使用i18next
+    * 会员权限系统（FREE/PRO/VIP）带升级弹窗和权限门禁
+    * OAuth登录（Google/QQ）带安全token处理
+    * Dashboard重构为用户收益视图（总资产/收益/胜率/回撤/持仓）
+    * TradingView K线图组件（技术指标/AI信号标记/实时更新）
+
 - 2025-10-31: ✅ MVP功能完成，通过Architect审查
   - 初始化前端项目，创建所有核心功能模块
   - 配置连接到已部署的后端API
