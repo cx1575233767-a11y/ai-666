@@ -4,7 +4,7 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { createOrderSchema, type CreateOrder, type Order, type ExchangeKey } from "@shared/schema";
 import { queryClient } from "@/lib/queryClient";
-import { buildApiUrl } from "@/lib/config";
+import { api, ApiException } from "@/lib/api";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
@@ -23,28 +23,34 @@ export default function Orders() {
   const { data: orders, isLoading: ordersLoading } = useQuery<Order[]>({
     queryKey: ["/api/orders"],
     queryFn: async () => {
-      const token = localStorage.getItem("token");
-      if (!token) throw new Error("请先登录");
-
-      const response = await fetch(buildApiUrl('/api/orders'), {
-        headers: { "Authorization": `Bearer ${token}` },
-      });
-      if (!response.ok) throw new Error("Failed to fetch orders");
-      return response.json();
+      try {
+        const data = await api.get<any>("/api/orders", {
+          fallbackEndpoints: ["/api/v1/orders"],
+        });
+        return Array.isArray(data) ? data : data.orders || [];
+      } catch (error) {
+        if (error instanceof ApiException && error.status === 401) {
+          throw new Error("请先登录");
+        }
+        throw error;
+      }
     },
   });
 
   const { data: exchangeKeys } = useQuery<ExchangeKey[]>({
     queryKey: ["/api/exchange-keys"],
     queryFn: async () => {
-      const token = localStorage.getItem("token");
-      if (!token) throw new Error("请先登录");
-
-      const response = await fetch(buildApiUrl('/api/exchange-keys'), {
-        headers: { "Authorization": `Bearer ${token}` },
-      });
-      if (!response.ok) throw new Error("Failed to fetch keys");
-      return response.json();
+      try {
+        const data = await api.get<any>("/api/exchange-keys", {
+          fallbackEndpoints: ["/api/v1/exchange-keys"],
+        });
+        return Array.isArray(data) ? data : data.keys || [];
+      } catch (error) {
+        if (error instanceof ApiException && error.status === 401) {
+          throw new Error("请先登录");
+        }
+        throw error;
+      }
     },
   });
 
@@ -61,24 +67,20 @@ export default function Orders() {
 
   const createOrderMutation = useMutation({
     mutationFn: async (data: CreateOrder) => {
-      const token = localStorage.getItem("token");
-      if (!token) throw new Error("请先登录");
-
-      const response = await fetch(buildApiUrl('/api/orders'), {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "Authorization": `Bearer ${token}`,
-        },
-        body: JSON.stringify(data),
-      });
-
-      if (!response.ok) {
-        const error = await response.json();
-        throw new Error(error.message || "创建订单失败");
+      try {
+        return await api.post<any>(
+          "/api/orders",
+          data,
+          {
+            fallbackEndpoints: ["/api/v1/orders"],
+          }
+        );
+      } catch (error) {
+        if (error instanceof ApiException) {
+          throw new Error(error.message || "创建订单失败");
+        }
+        throw error;
       }
-
-      return response.json();
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/orders"] });

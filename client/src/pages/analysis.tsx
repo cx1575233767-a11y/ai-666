@@ -49,7 +49,13 @@ export default function Analysis() {
 
   const analysisMutation = useMutation({
     mutationFn: async (params: { exchange: string; symbol: string; timeframe: string; lookback: number }) => {
-      return await api.post<AnalysisResult>("/api/v1/analysis", params);
+      return await api.post<AnalysisResult>(
+        "/api/analyze",
+        params,
+        {
+          fallbackEndpoints: ["/api/v1/analysis"],
+        }
+      );
     },
     onSuccess: (data) => {
       toast({

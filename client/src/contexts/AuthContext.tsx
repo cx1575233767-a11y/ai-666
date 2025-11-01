@@ -1,5 +1,7 @@
-import { createContext, useContext, useState, useEffect, ReactNode } from "react";
-import { buildApiUrl } from "@/lib/config";
+import { createContext, useContext, useState, useEffect, ReactNode, useCallback } from "react";
+import { api, ApiException } from "@/lib/api";
+import { clearSession, getAuthToken, getStoredUser, setAuthToken, setStoredUser } from "@/lib/auth-storage";
+import { useToast } from "@/hooks/use-toast";
 
 export type Membership = "FREE" | "PRO" | "VIP";
 
@@ -33,70 +35,105 @@ function isUserInOwnerWhitelist(email: string | undefined): boolean {
 }
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [user, setUser] = useState<User | null>(null);
+  const [user, setUser] = useState<User | null>(() => getStoredUser<User>());
   const [isLoading, setIsLoading] = useState(true);
+  const { toast } = useToast();
   
   const isOwner = isUserInOwnerWhitelist(user?.email);
   const hasProAccess = isOwner || user?.membership === "PRO" || user?.membership === "VIP";
 
-  const fetchUser = async () => {
-    const token = localStorage.getItem("token");
+  const fetchUser = useCallback(async () => {
+    const token = getAuthToken();
     if (!token) {
+      setUser(null);
+      setStoredUser(null);
       setIsLoading(false);
       return;
     }
 
     try {
-      const response = await fetch(buildApiUrl("/api/user"), {
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
+      const userData = await api.get<User>("/api/user", {
+        fallbackEndpoints: ["/api/v1/user"],
       });
 
-      if (response.ok) {
-        const userData = await response.json();
-        setUser({
-          ...userData,
-          membership: userData.membership || "FREE",
-        });
-      } else {
-        localStorage.removeItem("token");
-        setUser(null);
-      }
+      const normalizedUser: User = {
+        ...userData,
+        membership: userData.membership || "FREE",
+      };
+
+      setStoredUser(normalizedUser);
+      setUser(normalizedUser);
     } catch (error) {
-      console.error("Failed to fetch user:", error);
-      localStorage.removeItem("token");
+      if (error instanceof ApiException && error.status === 401) {
+        clearSession();
+      } else {
+        console.error("Failed to fetch user:", error);
+      }
       setUser(null);
+      setStoredUser(null);
     } finally {
       setIsLoading(false);
     }
-  };
+  }, []);
 
   useEffect(() => {
     fetchUser();
-  }, []);
+  }, [fetchUser]);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+
+    const handler = (event: Event) => {
+      const detail = (event as CustomEvent<string>).detail;
+      setUser(null);
+      setStoredUser(null);
+      if (!isLoading) {
+        toast({
+          title: "登录已过期",
+          description: detail || "请重新登录",
+          variant: "destructive",
+        });
+      }
+    };
+
+    window.addEventListener("auth:unauthorized", handler as EventListener);
+    return () => window.removeEventListener("auth:unauthorized", handler as EventListener);
+  }, [toast, isLoading]);
 
   const login = async (username: string, password: string) => {
-    const response = await fetch(buildApiUrl("/api/login"), {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({ username, password }),
-    });
+    try {
+      const data = await api.post<{ token: string; user?: User }>(
+        "/api/login",
+        { username, password },
+        {
+          skipAuth: true,
+          fallbackEndpoints: ["/api/v1/login"],
+        }
+      );
 
-    if (!response.ok) {
-      const error = await response.json();
-      throw new Error(error.message || "登录失败");
+      if (!data.token) {
+        throw new Error("登录失败：后端未返回 token");
+      }
+
+      setAuthToken(data.token);
+
+      if (data.user) {
+        const normalizedUser: User = {
+          ...data.user,
+          membership: data.user.membership || "FREE",
+        };
+        setStoredUser(normalizedUser);
+        setUser(normalizedUser);
+      } else {
+        await fetchUser();
+      }
+    } catch (error) {
+      throw error;
     }
-
-    const data = await response.json();
-    localStorage.setItem("token", data.token);
-    await fetchUser();
   };
 
   const logout = () => {
-    localStorage.removeItem("token");
+    clearSession();
     setUser(null);
   };
 

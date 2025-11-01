@@ -1,4 +1,6 @@
 import { buildApiUrl } from './config';
+import { clearSession, getAuthToken } from './auth-storage';
+import { ApiException } from './api';
 
 export interface ApiRequestOptions {
   method?: 'GET' | 'POST' | 'PUT' | 'DELETE' | 'PATCH';
@@ -13,10 +15,10 @@ export class ApiClient {
   }
 
   private getAuthHeaders(): Record<string, string> {
-    const token = localStorage.getItem('token');
+    const token = getAuthToken();
     if (token) {
       return {
-        'Authorization': `Bearer ${token}`,
+        Authorization: `Bearer ${token}`,
       };
     }
     return {};
@@ -57,8 +59,29 @@ export class ApiClient {
       const response = await fetch(url, config);
 
       if (!response.ok) {
-        const errorData = await response.json().catch(() => ({}));
-        throw new Error(errorData.message || `HTTP ${response.status}: ${response.statusText}`);
+        let errorData: any = {};
+        try {
+          errorData = await response.json();
+        } catch {
+          // ignore
+        }
+
+        if (response.status === 401) {
+          clearSession();
+          throw new ApiException(
+            errorData.code || 'UNAUTHORIZED',
+            errorData.message || '???????????',
+            errorData,
+            401
+          );
+        }
+
+        throw new ApiException(
+          errorData.code || `HTTP_${response.status}`,
+          errorData.message || `HTTP ${response.status}: ${response.statusText}`,
+          errorData,
+          response.status
+        );
       }
 
       const contentType = response.headers.get('content-type');

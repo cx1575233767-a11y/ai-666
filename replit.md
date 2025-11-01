@@ -15,8 +15,8 @@
 - **认证**: JWT Token + OAuth 2.0
 
 ## 后端API配置
-- **生产环境API**: https://642479cd-5595-471e-afc7-b1bb7f3317f6-00-1sh03m1merkx.janeway.replit.dev
-- **WebSocket地址**: wss://642479cd-5595-471e-afc7-b1bb7f3317f6-00-1sh03m1merkx.janeway.replit.dev/ws
+- **生产环境API**: https://site-coinpilot-houduan-sbswblkr6mj8.code.run
+- **WebSocket地址**: wss://site-coinpilot-houduan-sbswblkr6mj8.code.run/ws
 - **认证方式**: JWT Token (存储在localStorage)
 
 ## 功能模块

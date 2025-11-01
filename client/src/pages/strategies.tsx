@@ -80,10 +80,12 @@ export default function Strategies() {
   });
 
   const { data: strategies = [], isLoading, refetch } = useQuery<Strategy[]>({
-    queryKey: ["/api/v1/strategies"],
+    queryKey: ["/api/strategies"],
     queryFn: async () => {
       try {
-        const data = await api.get<any>("/api/v1/strategies");
+        const data = await api.get<any>("/api/strategies", {
+          fallbackEndpoints: ["/api/v1/strategies"],
+        });
         return Array.isArray(data) ? data : data.strategies || [];
       } catch (error) {
         return [];
@@ -94,17 +96,23 @@ export default function Strategies() {
 
   const createMutation = useMutation({
     mutationFn: async (data: any) => {
-      return await api.post("/api/v1/strategies", {
-        ...data,
-        stopLoss: parseFloat(data.stopLoss),
-        takeProfit: parseFloat(data.takeProfit),
-        trailingStop: parseFloat(data.trailingStop),
-        maxPositionSize: parseFloat(data.maxPositionSize),
-        maxConcurrentPositions: parseInt(data.maxConcurrentPositions),
-      });
+      return await api.post(
+        "/api/strategies",
+        {
+          ...data,
+          stopLoss: parseFloat(data.stopLoss),
+          takeProfit: parseFloat(data.takeProfit),
+          trailingStop: parseFloat(data.trailingStop),
+          maxPositionSize: parseFloat(data.maxPositionSize),
+          maxConcurrentPositions: parseInt(data.maxConcurrentPositions),
+        },
+        {
+          fallbackEndpoints: ["/api/v1/strategies"],
+        }
+      );
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/v1/strategies"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/strategies"] });
       setShowCreateDialog(false);
       setFormData({
         name: "",
@@ -133,10 +141,16 @@ export default function Strategies() {
 
   const toggleMutation = useMutation({
     mutationFn: async ({ id, status }: { id: string; status: "RUNNING" | "STOPPED" }) => {
-      return await api.patch(`/api/v1/strategies/${id}`, { status });
+      return await api.patch(
+        `/api/strategies/${id}`,
+        { status },
+        {
+          fallbackEndpoints: [`/api/v1/strategies/${id}`],
+        }
+      );
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/v1/strategies"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/strategies"] });
       toast({
         title: t("common.success"),
         description: t("strategies.statusUpdated"),

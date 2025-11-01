@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { TrendingUp, TrendingDown, Target } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { buildApiUrl } from "@/lib/config";
+import { api, ApiException } from "@/lib/api";
 
 interface TradingViewChartProps {
   exchange?: string;
@@ -132,17 +132,15 @@ export function TradingViewChart({
     const fetchData = async () => {
       try {
         setIsLoading(true);
-        const token = localStorage.getItem("token");
-        const response = await fetch(
-          buildApiUrl(`/api/candles?exchange=${exchange}&symbol=${symbol.replace("/", "")}&timeframe=${timeframe}&limit=200`),
-          {
-            headers: token ? { Authorization: `Bearer ${token}` } : {},
-          }
-        );
-
-        if (!response.ok) throw new Error("Failed to fetch candle data");
-        
-        const data = await response.json();
+        const data = await api.get<any[]>("/api/candles", {
+          params: {
+            exchange,
+            symbol: symbol.replace("/", ""),
+            timeframe,
+            limit: 200,
+          },
+          fallbackEndpoints: ["/api/v1/candles"],
+        });
         
         const candleData = Array.isArray(data) 
           ? data.map((candle: any) => ({
@@ -174,16 +172,22 @@ export function TradingViewChart({
     if (!isLoading && candlestickSeriesRef.current) {
       const fetchData = async () => {
         try {
-          const token = localStorage.getItem("token");
-          const response = await fetch(
-            buildApiUrl(`/api/candles?exchange=${exchange}&symbol=${symbol.replace("/", "")}&timeframe=${timeframe}&limit=200`),
-            {
-              headers: token ? { Authorization: `Bearer ${token}` } : {},
+          const data = await api.get<any[]>("/api/candles", {
+            params: {
+              exchange,
+              symbol: symbol.replace("/", ""),
+              timeframe,
+              limit: 200,
+            },
+            fallbackEndpoints: ["/api/v1/candles"],
+          }).catch((error) => {
+            if (error instanceof ApiException) {
+              console.error("Error refreshing indicators:", error.message);
             }
-          );
+            throw error;
+          });
 
-          if (response.ok) {
-            const data = await response.json();
+          if (Array.isArray(data)) {
             const candleData = Array.isArray(data) 
               ? data.map((candle: any) => ({
                   time: (candle.timestamp / 1000) as Time,
@@ -196,7 +200,9 @@ export function TradingViewChart({
             await fetchIndicators(candleData);
           }
         } catch (error) {
-          console.error("Error refreshing indicators:", error);
+          if (!(error instanceof ApiException)) {
+            console.error("Error refreshing indicators:", error);
+          }
         }
       };
       
@@ -207,17 +213,14 @@ export function TradingViewChart({
   const fetchIndicators = async (candleData: any[]) => {
     indicators.filter(ind => ind.enabled).forEach(async (indicator) => {
       try {
-        const token = localStorage.getItem("token");
-        const response = await fetch(
-          buildApiUrl(`/api/indicators/${indicator.id}?exchange=${exchange}&symbol=${symbol.replace("/", "")}&timeframe=${timeframe}`),
-          {
-            headers: token ? { Authorization: `Bearer ${token}` } : {},
-          }
-        );
-
-        if (!response.ok) return;
-        
-        const data = await response.json();
+        const data = await api.get<any[]>(`/api/indicators/${indicator.id}`, {
+          params: {
+            exchange,
+            symbol: symbol.replace("/", ""),
+            timeframe,
+          },
+          fallbackEndpoints: [`/api/v1/indicators/${indicator.id}`],
+        });
         
         const lineData = Array.isArray(data)
           ? data.map((point: any) => ({
@@ -242,24 +245,25 @@ export function TradingViewChart({
           lineSeries.setData(lineData);
         }
       } catch (error) {
-        console.error(`Error fetching ${indicator.id}:`, error);
+        if (error instanceof ApiException) {
+          console.error(`Error fetching ${indicator.id}:`, error.message);
+        } else {
+          console.error(`Error fetching ${indicator.id}:`, error);
+        }
       }
     });
   };
 
   const fetchAISignals = async () => {
     try {
-      const token = localStorage.getItem("token");
-      const response = await fetch(
-        buildApiUrl(`/api/ai-signals?exchange=${exchange}&symbol=${symbol.replace("/", "")}&timeframe=${timeframe}`),
-        {
-          headers: token ? { Authorization: `Bearer ${token}` } : {},
-        }
-      );
-
-      if (!response.ok) return;
-      
-      const data = await response.json();
+      const data = await api.get<any[]>("/api/ai-signals", {
+        params: {
+          exchange,
+          symbol: symbol.replace("/", ""),
+          timeframe,
+        },
+        fallbackEndpoints: ["/api/v1/ai-signals"],
+      });
       setAiSignals(Array.isArray(data) ? data : []);
       
       if (candlestickSeriesRef.current && typeof (candlestickSeriesRef.current as any).setMarkers === 'function') {
@@ -277,7 +281,11 @@ export function TradingViewChart({
         }
       }
     } catch (error) {
-      console.error("Error fetching AI signals:", error);
+      if (error instanceof ApiException) {
+        console.error("Error fetching AI signals:", error.message);
+      } else {
+        console.error("Error fetching AI signals:", error);
+      }
     }
   };
 

@@ -61,10 +61,13 @@ export default function Dashboard() {
   const [selectedCoins, setSelectedCoins] = useState(["BTC", "ETH", "BNB"]);
 
   const { data: stats, isLoading: statsLoading, error: statsError, refetch: refetchStats } = useQuery<PortfolioStats>({
-    queryKey: ["/api/v1/portfolio/stats", timeRange],
+    queryKey: ["/api/portfolio/stats", timeRange],
     queryFn: async () => {
       try {
-        return await api.get<PortfolioStats>("/api/v1/portfolio/stats", { timeRange });
+        return await api.get<PortfolioStats>("/api/portfolio/stats", {
+          params: { timeRange },
+          fallbackEndpoints: ["/api/v1/portfolio/stats"],
+        });
       } catch (error) {
         return {
           totalAssets: 0,
@@ -81,10 +84,12 @@ export default function Dashboard() {
   });
 
   const { data: positions = [], isLoading: positionsLoading, error: positionsError, refetch: refetchPositions } = useQuery<Position[]>({
-    queryKey: ["/api/v1/positions"],
+    queryKey: ["/api/positions"],
     queryFn: async () => {
       try {
-        const data = await api.get<any>("/api/v1/positions");
+        const data = await api.get<any>("/api/positions", {
+          fallbackEndpoints: ["/api/v1/positions"],
+        });
         return Array.isArray(data) ? data : data.positions || [];
       } catch (error) {
         return [];
@@ -93,11 +98,14 @@ export default function Dashboard() {
   });
 
   const { data: markets = [], isLoading: marketsLoading } = useQuery<MarketData[]>({
-    queryKey: ["/api/v1/markets/top"],
+    queryKey: ["/api/markets/okx", "top"],
     queryFn: async () => {
       try {
-        const data = await api.get<any>("/api/v1/markets/top", { limit: 10 });
-        return Array.isArray(data) ? data : data.markets || [];
+        const data = await api.get<any>("/api/markets/okx", {
+          params: { limit: 10 },
+          fallbackEndpoints: ["/api/v1/markets/top"],
+        });
+        return Array.isArray(data) ? data : data.markets || data.data || [];
       } catch (error) {
         return [
           { symbol: "BTC/USDT", price: 0, change24h: 0, change24hPercentage: 0, volume24h: 0 },
