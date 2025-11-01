@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { createChart, IChartApi, ISeriesApi, Time } from "lightweight-charts";
+import { createChart, CandlestickSeries, LineSeries, IChartApi, Time } from "lightweight-charts";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
@@ -38,8 +38,8 @@ export function TradingViewChart({
   const { t } = useTranslation();
   const chartContainerRef = useRef<HTMLDivElement>(null);
   const chartRef = useRef<IChartApi | null>(null);
-  const candlestickSeriesRef = useRef<ISeriesApi<"Candlestick"> | null>(null);
-  const indicatorSeriesRef = useRef<Map<string, ISeriesApi<"Line">>>(new Map());
+  const candlestickSeriesRef = useRef<any>(null);
+  const indicatorSeriesRef = useRef<Map<string, any>>(new Map());
   
   const [exchange, setExchange] = useState(initialExchange);
   const [symbol, setSymbol] = useState(initialSymbol);
@@ -59,54 +59,72 @@ export function TradingViewChart({
   useEffect(() => {
     if (!chartContainerRef.current) return;
 
-    const chart = createChart(chartContainerRef.current, {
-      width: chartContainerRef.current.clientWidth,
-      height: 500,
-      layout: {
-        background: { color: "transparent" },
-        textColor: "#d1d4dc",
-      },
-      grid: {
-        vertLines: { color: "rgba(42, 46, 57, 0.3)" },
-        horzLines: { color: "rgba(42, 46, 57, 0.3)" },
-      },
-      crosshair: {
-        mode: 1,
-      },
-      rightPriceScale: {
-        borderColor: "rgba(197, 203, 206, 0.4)",
-      },
-      timeScale: {
-        borderColor: "rgba(197, 203, 206, 0.4)",
-        timeVisible: true,
-        secondsVisible: false,
-      },
-    });
+    let chart: IChartApi | null = null;
+    let resizeHandler: (() => void) | null = null;
 
-    const candlestickSeries = chart.addSeries("Candlestick" as any, {
-      upColor: "#26a69a",
-      downColor: "#ef5350",
-      borderVisible: false,
-      wickUpColor: "#26a69a",
-      wickDownColor: "#ef5350",
-    }) as any;
+    try {
+      chart = createChart(chartContainerRef.current, {
+        width: chartContainerRef.current.clientWidth,
+        height: 500,
+        layout: {
+          background: { color: "transparent" },
+          textColor: "#d1d4dc",
+        },
+        grid: {
+          vertLines: { color: "rgba(42, 46, 57, 0.3)" },
+          horzLines: { color: "rgba(42, 46, 57, 0.3)" },
+        },
+        crosshair: {
+          mode: 1,
+        },
+        rightPriceScale: {
+          borderColor: "rgba(197, 203, 206, 0.4)",
+        },
+        timeScale: {
+          borderColor: "rgba(197, 203, 206, 0.4)",
+          timeVisible: true,
+          secondsVisible: false,
+        },
+      });
 
-    chartRef.current = chart;
-    candlestickSeriesRef.current = candlestickSeries;
+      // Add candlestick series using v5 API
+      const candlestickSeries = chart.addSeries(CandlestickSeries, {
+        upColor: "#26a69a",
+        downColor: "#ef5350",
+        borderVisible: false,
+        wickUpColor: "#26a69a",
+        wickDownColor: "#ef5350",
+      });
 
-    const handleResize = () => {
-      if (chartContainerRef.current && chartRef.current) {
-        chartRef.current.applyOptions({ 
-          width: chartContainerRef.current.clientWidth 
-        });
-      }
-    };
+      chartRef.current = chart;
+      candlestickSeriesRef.current = candlestickSeries;
 
-    window.addEventListener("resize", handleResize);
+      resizeHandler = () => {
+        if (chartContainerRef.current && chartRef.current) {
+          chartRef.current.applyOptions({ 
+            width: chartContainerRef.current.clientWidth 
+          });
+        }
+      };
+
+      window.addEventListener("resize", resizeHandler);
+
+    } catch (error) {
+      console.error("Error initializing chart:", error);
+      setIsLoading(false);
+    }
 
     return () => {
-      window.removeEventListener("resize", handleResize);
-      chart.remove();
+      if (resizeHandler) {
+        window.removeEventListener("resize", resizeHandler);
+      }
+      if (chart) {
+        try {
+          chart.remove();
+        } catch (e) {
+          console.error("Error removing chart:", e);
+        }
+      }
     };
   }, []);
 
@@ -212,11 +230,11 @@ export function TradingViewChart({
         
         let lineSeries = indicatorSeriesRef.current.get(indicator.id);
         if (!lineSeries) {
-          lineSeries = chartRef.current.addSeries("Line" as any, {
+          lineSeries = chartRef.current.addSeries(LineSeries, {
             color: indicator.color,
             lineWidth: 2,
             title: indicator.name,
-          }) as any;
+          });
           indicatorSeriesRef.current.set(indicator.id, lineSeries);
         }
         

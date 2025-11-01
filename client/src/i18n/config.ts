@@ -15,13 +15,16 @@ i18n
       'en': { translation: en },
     },
     fallbackLng: 'zh-CN',
-    lng: localStorage.getItem('language') || 'zh-CN',
     interpolation: {
       escapeValue: false,
     },
     detection: {
       order: ['localStorage', 'navigator'],
       caches: ['localStorage'],
+      lookupLocalStorage: 'i18nextLng',
+    },
+    react: {
+      useSuspense: false,
     },
   });
 
