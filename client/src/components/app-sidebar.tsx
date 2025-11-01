@@ -56,6 +56,12 @@ const getMainMenuItems = (t: any) => [
     icon: Key,
     testId: "link-apikeys",
   },
+  {
+    title: t("nav.billing"),
+    url: "/billing",
+    icon: Lock,
+    testId: "link-billing",
+  },
 ];
 
 const getSettingsItems = (t: any) => [

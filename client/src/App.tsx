@@ -13,9 +13,12 @@ import { LanguageSwitcher } from "@/components/LanguageSwitcher";
 import Dashboard from "@/pages/dashboard";
 import Markets from "@/pages/markets";
 import Analysis from "@/pages/analysis";
+import History from "@/pages/history";
+import Strategies from "@/pages/strategies";
 import Orders from "@/pages/orders";
 import Keys from "@/pages/keys";
 import Settings from "@/pages/settings";
+import Billing from "@/pages/billing";
 import Login from "@/pages/login";
 import Register from "@/pages/register";
 import AuthCallback from "@/pages/auth-callback";
@@ -87,8 +90,11 @@ function AppRoutes() {
       <Route path="/" component={() => <ProtectedRoute component={Dashboard} />} />
       <Route path="/markets" component={() => <ProtectedRoute component={Markets} />} />
       <Route path="/analysis" component={() => <ProtectedRoute component={Analysis} />} />
+      <Route path="/analysis/history" component={() => <ProtectedRoute component={History} />} />
+      <Route path="/strategies" component={() => <ProtectedRoute component={Strategies} />} />
       <Route path="/orders" component={() => <ProtectedRoute component={Orders} />} />
       <Route path="/keys" component={() => <ProtectedRoute component={Keys} />} />
+      <Route path="/billing" component={() => <ProtectedRoute component={Billing} />} />
       <Route path="/settings" component={() => <ProtectedRoute component={Settings} />} />
       <Route component={NotFound} />
     </Switch>

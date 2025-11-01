@@ -1,0 +1,136 @@
+继续执行，直到前端功能“可上线可用”。不要暂停询问。
+
+技术栈保持不变（你当前用的 React + TypeScript + Vite + shadcn/ui + Tailwind）。
+
+后端基址通过环境变量：VITE_API_BASE_URL=https://fast-api-replit-ai-aacc115567.replit.app（按我实际后端域名填写）。
+
+目标：补齐「K 线分析页、历史分析页、AI 策略页」、重构仪表盘为「用户收益视图」，接好会员权限（Pro 才能用 AI 分析），完善 i18n（简体默认，支持繁体 zh-TW、英文 en），并做端到端自测。完成后一次性输出完成报告（在下面“交付物”里说明要贴什么）。
+
+一、页面与功能（必须全部完成）
+1) 仪表盘 /dashboard → 用户收益视图
+
+左上：账户总收益/总资产卡片（P&L、回撤、胜率三项），右上：时间范围选择（24h / 7d / 30d / All）。
+
+中间：持仓列表（从 /api/v1/positions 获取；若接口未就绪，用空态+占位骨架），列：交易所、交易对、方向、数量、开仓价、未实现盈亏、收益率。
+
+右侧或下方：币种选择器（多选），影响后续市场卡片与图表默认展示。
+
+底部：市场概览卡片（BTC/ETH/BNB/SOL/XRP/DOGE/ADA/TRX/TON/AVAX），每张显示：最新价、24h 变化、成交量。
+
+2) K 线 / 分析页 /analysis
+
+左侧参数栏：交易所（OKX/Gate）、交易对、时间周期（1m/5m/15m/30m/1h/4h/1d/1w），按钮「开始分析」。
+
+右侧主区域：
+
+TradingView K 线图（使用你项目里的 client/src/components/TradingViewChart.tsx；数据来自 /api/v1/ohlcv，格式统一为 {time,open,high,low,close,volume}；time 毫秒 epoch）。
+
+覆盖以下指标：EMA(7/20/50)、MACD(12,26,9)、RSI(14)、ATR(14)、ADX(14)（在图上或副图渲染）。
+
+分析按钮点击后，请先在前端只负责调用后端：POST /api/v1/analysis { exchange, symbol, timeframe, lookback }；根据响应渲染：
+
+顶部徽章：signal（BUY/SELL/HOLD）+ confidence 百分比；
+
+右侧分析理由（reasoning 可折叠）；
+
+图上打点：根据后端返回的关键点（如区间 range）或渲染最近一次信号的标记；
+
+权限控制：未登录或非 Pro 调用分析接口时，展示「会员墙」组件（右侧替换为付费引导卡片），后端 403 PRO_REQUIRED 时也转这个状态。
+
+3) 历史分析页 /analysis/history
+
+顶部筛选：交易所、交易对、时间周期、时间范围；
+
+表格列：时间、交易所、交易对、周期、信号、信心度、操作（查看/复制 JSON/导出 CSV）；
+
+详情抽屉：显示 reasoning、使用的指标值、触发区间及原始请求参数。
+
+4) AI 策略页 /strategies
+
+策略列表：名称、状态（运行/停止）、最近信号、最近收益、更新时间；
+
+右上「新建策略」：表单字段
+
+基本：策略名、交易所、交易对、周期；
+
+风控：止损%、止盈%、移动止损%、最大仓位%、最大同时仓位数；
+
+说明：当前后端如未开放策略运行接口，只实现完整前端 UI 与校验，将操作按钮（运行/停止）封装为可切换状态的 stub，并预留接口调用位（留 TODO 标记指向 /api/v1/strategies/*）。
+
+详情页：展示策略参数与最近分析记录列表（共用历史分析数据源，按策略 id 过滤）。
+
+5) 登录与会员
+
+登录页保留邮箱+密码；新增Google 登录按钮（调用后端 OAuth 跳转 URL）；登录成功后保存 token、plan 到 localStorage。
+
+顶部导航显示会员标签（Free/Pro），Pro 有彩色标识。
+
+Pro 才能：访问 /analysis 触发分析、打开历史详情、进入策略页；否则统一进入会员墙。
+
+会员墙组件：左侧权益（不限次数 AI 分析、历史记录、策略）、右侧按钮（“开通 Pro”），按钮先跳到 /billing（占位页即可，说明目前支持 微信/支付宝/TRX-USDT，后端接好后再替换为真实支付流程）。
+
+6) i18n（多语言）
+
+继续用现有 i18n；默认 zh-CN，同时提供 zh-TW、en 三份文案；
+
+头部语言切换持久化到 localStorage，所有页面文本走 t('key')；
+
+请新增缺失的 key，并完成 client/src/i18n/locales/zh-CN.json / zh-TW.json / en.json。
+
+7) UX 细节
+
+Skeleton：K 线图、卡片、表格加载时有骨架；
+
+空态/错误态：请求失败展示错误组件（带重试）；
+
+表单校验与边界提示到位；
+
+移动端断点适配（至少 360px 正常访问）。
+
+二、数据与接口集成（容错）
+
+统一 API 客户端：从 import.meta.env.VITE_API_BASE_URL 读取；所有请求带 token（如有）；
+
+封装错误码：对 401→跳登录，403（PRO_REQUIRED）→展示会员墙，429/5xx → 错误提示；
+
+/api/v1/ohlcv、/api/v1/markets/top、/api/v1/analysis、/api/v1/analysis/history、/api/v1/user 均做适配。
+
+若某接口暂不可用：前端以「空态 + 说明文案 + 重试」呈现，不得阻塞其它功能。
+
+三、测试与自测（你来完成并贴结果）
+
+完成后请一次性输出完成报告，包括：
+
+端到端演示：
+
+设置 VITE_API_BASE_URL，登录（邮箱/Google 任一），在 /analysis 选择 OKX/BTC/USDT/1h 点击分析；
+
+截图 3 张：K 线图叠加指标、分析结果卡片、历史分析表格；
+
+粘贴 2 段 fetch 日志（或 Network 面板）：
+
+GET /api/v1/ohlcv?... 返回前 3 条 JSON；
+
+POST /api/v1/analysis 返回的 JSON（脱敏）；
+
+权限验证：未登录访问 /analysis、Free 账号点击「开始分析」→ 出现会员墙截图；
+
+i18n：切到繁体/英文后的页面局部截图；
+
+简单组件测试：为 API 客户端与分析结果渲染写 2-3 个 vitest 测试（快照/函数）；贴测试通过输出。
+
+四、交付物（仓库内）
+
+README.md：如何本地启动、环境变量说明、页面结构与路由、权限规则；
+
+docs/screenshots/：上述 4-5 张关键截图；
+
+src/lib/api.ts（或同等位置）：统一 API 客户端；
+
+src/pages/*：/dashboard、/analysis、/analysis/history、/strategies；
+
+src/components/TradingViewChart.tsx：已接入 /ohlcv 并支持指标覆盖；
+
+i18n/locales/*：三语言 JSON 完整。
+
+除非遇到无法自助解决的硬性阻断（如确实缺少后端秘钥），请不要停下询问，直接按上面执行到“可用为止”，并在完成后一次性给出“完成报告”（含截图与返回数据）。谢谢！
